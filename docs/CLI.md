@@ -77,3 +77,10 @@ La CLI le lit via POST /admin (opération `preview`, réponse binaire authentifi
 Fournir `--source https://…` si le lien manque ou doit être corrigé. Le crédit reste obligatoire.
 Le fichier privé est supprimé à la publication ou au rejet. `--dry-run` fonctionne aussi
 avec reject, close et status.
+
+## Newsletter
+
+`bun run slop newsletter` donne les inscrits, la configuration et les envois en attente.
+Définir CLERK_SECRET_KEY puis BREVO_API_KEY et BREVO_LIST_ID sur Convex.
+`bun run slop newsletter-retry --dry-run` contrôle la file puis, sans le drapeau,
+programme jusqu’à 100 synchronisations. Même opération dans la modération.

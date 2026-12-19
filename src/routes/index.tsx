@@ -13,6 +13,7 @@ import { Loader } from "../Fallback";
 import { Game, labels, percent, plural, Source } from "../Game";
 import { Hero, stripe } from "../Hero";
 import { Proposal } from "../Images";
+import { News } from "../News";
 import { Pagination } from "../Pagination";
 import { Zoomable } from "../Zoom";
 
@@ -188,6 +189,7 @@ function Site() {
           </button>
         </dialog>
       </main>
+      <News />
       <footer>
         <div className="wrap">
           <p className="signature">
@@ -209,7 +211,8 @@ function Site() {
           </div>
           <p className="ethics">
             Chaque visuel est crédité et relié à sa publication. Les résultats sont l'avis des votants,
-            pas celui du site.
+            pas celui du site. Avec ton accord, ton email vérifié sert uniquement aux annonces de
+            projets. Tu peux te désinscrire ici.
           </p>
         </div>
       </footer>

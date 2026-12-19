@@ -44,6 +44,10 @@ http.route({
     const args = { ...(body.args ?? {}), actor };
     try {
       switch (body.op) {
+        case "newsletter":
+          return json(await ctx.runQuery(anyApi.news.statusAs, {}));
+        case "newsletter-retry":
+          return json(await ctx.runMutation(anyApi.news.restartAs, {}));
         case "whoami":
           return json({ actor });
         case "queue":

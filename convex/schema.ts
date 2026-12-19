@@ -52,10 +52,23 @@ export default defineSchema({
   })
     .index("visible", ["status", "publishedOnSiteAt"])
     .index("image", ["imageKey"]),
+  consents: defineTable({
+    subject: v.string(),
+    email: v.string(),
+    source: v.string(),
+    at: v.number(),
+    enabled: v.boolean(),
+    text: v.string(),
+  }),
   users: defineTable({
     subject: v.string(),
     createdAt: v.number(),
     newsletter: v.boolean(),
+    newsSeen: v.optional(v.boolean()),
+    newsEmail: v.optional(v.string()),
+    newsPending: v.optional(v.boolean()),
+    revision: v.optional(v.id("consents")),
+    busyUntil: v.optional(v.number()),
     zikak: v.string(),
   }).index("subject", ["subject"]),
   votes: defineTable({
