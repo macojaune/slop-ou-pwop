@@ -84,3 +84,21 @@ avec reject, close et status.
 Définir CLERK_SECRET_KEY puis BREVO_API_KEY et BREVO_LIST_ID sur Convex.
 `bun run slop newsletter-retry --dry-run` contrôle la file puis, sans le drapeau,
 programme jusqu’à 100 synchronisations. Même opération dans la modération.
+
+## ZIKAK
+
+Désactivé par défaut. Aucun rattrapage des votes antérieurs à l’activation.
+Vérifier la cible, la base et ZIKAK_INTEGRATION_ENVIRONMENT=dev côté API ZIKAK.
+Ajouter dans le tableau ZIKAK_INTEGRATION_CLIENTS, en conservant Scolo, un objet
+avec application_id `slop-ou-pwop-dev`, environment `dev` et token dédié
+(aléatoire, 32 octets minimum en hex ou base64url, transmis en privé). Redémarrer
+l’API et vérifier son état. Ne jamais réutiliser le jeton métier ou celui de Scolo.
+
+Sur Convex DEV, définir CLERK_SECRET_KEY, ZIKAK_API_ORIGIN (origine HTTPS seule)
+et ZIKAK_INTEGRATION_TOKEN. Confirmer ZIKAK_POINTS_PER_VOTE (1) et ZIKAK_DAILY_CAP
+(20 points par jour de Guadeloupe, dernier crédit limité au solde du plafond).
+Activer ensuite ZIKAK_SYNC_ENABLED=true. Une référence immuable par vote.
+`bun run slop zikak` donne les états et le barème. Les erreurs temporaires sont
+reprises avec lecture préalable du reçu. Examiner les rapprochements en attente
+dans ZIKAK et corriger les erreurs bloquantes avant `bun run slop zikak-retry --dry-run`
+puis sans le drapeau (100 mouvements maximum). Ne pas changer les références.

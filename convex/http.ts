@@ -44,6 +44,10 @@ http.route({
     const args = { ...(body.args ?? {}), actor };
     try {
       switch (body.op) {
+        case "zikak":
+          return json(await ctx.runQuery(anyApi.zikak.statusAs, {}));
+        case "zikak-retry":
+          return json(await ctx.runMutation(anyApi.zikak.restartAs, {}));
         case "newsletter":
           return json(await ctx.runQuery(anyApi.news.statusAs, {}));
         case "newsletter-retry":
