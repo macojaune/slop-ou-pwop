@@ -1,0 +1,1 @@
+{"vcs":{"enabled":true,"clientKind":"git","useIgnoreFile":true},"files":{"includes":["**","!!docs","!!src/routeTree.gen.ts","!!convex/_generated","!!seed/data.json"]},"formatter":{"indentStyle":"space","lineWidth":105},"css":{"parser":{"tailwindDirectives":true}}}
