@@ -11,10 +11,10 @@ export function percent(item: Item, key: keyof typeof labels) {
 }
 export function Source({ item }: { item: Item }) {
   return item.fixture ? (
-    <>@{item.accountHandle} · fictif</>
+    <>{item.accountHandle} · fictif</>
   ) : (
     <a href={item.sourceUrl} target="_blank" rel="noreferrer">
-      @{item.accountHandle} ↗
+      {item.accountHandle} ↗
     </a>
   );
 }

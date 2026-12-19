@@ -48,7 +48,8 @@ Toutes les sorties sont en JSON. Le code de sortie est non nul en cas d'erreur.
 
 1. Récupérer l'image d'origine du post (meilleure résolution, sans interface autour :
    pas de flèches de carrousel ni de bandeau). PNG, JPEG ou WebP, 15 Mo max.
-2. Relever le nom du commerce, son compte (`@compte` ou domaine), le lien du post et sa
+2. Relever le nom du commerce, son crédit affiché tel quel (`@compte` Instagram, ou le
+   domaine du site, ou le nom de la page Facebook), le lien du post et sa
    date de publication.
 3. Vérifier avec `--dry-run`, puis publier :
 

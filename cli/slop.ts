@@ -26,7 +26,7 @@ Commandes :
 
 Options de add / publish :
   --business <nom>        nom du commerce (obligatoire, 60 car. max)
-  --handle <compte>       compte ou site affiché en crédit (obligatoire)
+  --handle <crédit>       crédit affiché tel quel : @compte ou site (obligatoire)
   --source <url>          lien https du post d'origine (obligatoire pour add)
   --date <AAAA-MM-JJ>     date de publication du visuel d'origine (obligatoire)
   --sector <v>  --occasion <v>  --territory <v>  --type <v>   (voir taxonomy)

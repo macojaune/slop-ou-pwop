@@ -257,7 +257,7 @@ function Gallery({ items, mine, pick }: { items: Item[]; mine: Vote[]; pick: (id
     .filter(
       (v) =>
         keys.every((k) => !search[k] || v[k] === search[k]) &&
-        [v.businessName, `@${v.accountHandle}`, v.text]
+        [v.businessName, v.accountHandle, v.text]
           .join(" ")
           .toLowerCase()
           .includes(search.q?.toLowerCase() ?? ""),

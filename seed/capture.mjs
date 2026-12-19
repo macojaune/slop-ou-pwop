@@ -13,7 +13,7 @@ try {
         i,
       ) => ({
         businessName: /exemple|ficti/i.test(name) ? name : `${name} exemple`,
-        accountHandle,
+        accountHandle: `@${accountHandle}`,
         sector: SECT[s][1],
         occasion,
         territory,

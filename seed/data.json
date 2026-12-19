@@ -1,7 +1,7 @@
 [
   {
     "businessName": "Les deux pinces exemple",
-    "accountHandle": "traiteur_exemple",
+    "accountHandle": "@traiteur_exemple",
     "sector": "Resto",
     "occasion": "Réveillon",
     "territory": "Guadeloupe",
@@ -13,7 +13,7 @@
   },
   {
     "businessName": "Club exemple",
-    "accountHandle": "club_exemple",
+    "accountHandle": "@club_exemple",
     "sector": "Soirée",
     "occasion": "Nouvel An",
     "territory": "Martinique",
@@ -25,7 +25,7 @@
   },
   {
     "businessName": "Le jardin fictif",
-    "accountHandle": "brunch_exemple",
+    "accountHandle": "@brunch_exemple",
     "sector": "Resto",
     "occasion": "Noël",
     "territory": "Guadeloupe",
@@ -37,7 +37,7 @@
   },
   {
     "businessName": "Le kiosque fictif",
-    "accountHandle": "kiosque_exemple",
+    "accountHandle": "@kiosque_exemple",
     "sector": "Snack",
     "occasion": "Toute l'année",
     "territory": "Martinique",
@@ -49,7 +49,7 @@
   },
   {
     "businessName": "Salon exemple",
-    "accountHandle": "salon_exemple",
+    "accountHandle": "@salon_exemple",
     "sector": "Soirée",
     "occasion": "Nouvel An",
     "territory": "Guadeloupe",
@@ -61,7 +61,7 @@
   },
   {
     "businessName": "La plage fictive",
-    "accountHandle": "plage_exemple",
+    "accountHandle": "@plage_exemple",
     "sector": "Soirée",
     "occasion": "Toute l'année",
     "territory": "Martinique",
@@ -73,7 +73,7 @@
   },
   {
     "businessName": "Atelier exemple",
-    "accountHandle": "atelier_exemple",
+    "accountHandle": "@atelier_exemple",
     "sector": "Traiteur",
     "occasion": "Réveillon",
     "territory": "Guadeloupe",
@@ -85,7 +85,7 @@
   },
   {
     "businessName": "Le bar fictif",
-    "accountHandle": "bar_exemple",
+    "accountHandle": "@bar_exemple",
     "sector": "Bar",
     "occasion": "Noël",
     "territory": "Martinique",
@@ -97,7 +97,7 @@
   },
   {
     "businessName": "Ti boutique exemple",
-    "accountHandle": "boutique_exemple",
+    "accountHandle": "@boutique_exemple",
     "sector": "Commerce",
     "occasion": "Noël",
     "territory": "Guadeloupe",
@@ -109,7 +109,7 @@
   },
   {
     "businessName": "Kaz traiteur fictif",
-    "accountHandle": "buffet_exemple",
+    "accountHandle": "@buffet_exemple",
     "sector": "Traiteur",
     "occasion": "Noël",
     "territory": "Martinique",
@@ -121,7 +121,7 @@
   },
   {
     "businessName": "Salon beauté fictif",
-    "accountHandle": "beaute_exemple",
+    "accountHandle": "@beaute_exemple",
     "sector": "Beauté",
     "occasion": "Noël",
     "territory": "Guadeloupe",
@@ -133,7 +133,7 @@
   },
   {
     "businessName": "Le food truck fictif",
-    "accountHandle": "truck_exemple",
+    "accountHandle": "@truck_exemple",
     "sector": "Snack",
     "occasion": "Toute l'année",
     "territory": "Guadeloupe",
@@ -145,7 +145,7 @@
   },
   {
     "businessName": "Lounge exemple",
-    "accountHandle": "lounge_exemple",
+    "accountHandle": "@lounge_exemple",
     "sector": "Soirée",
     "occasion": "Carnaval",
     "territory": "Martinique",
@@ -157,7 +157,7 @@
   },
   {
     "businessName": "Pâtisserie fictive",
-    "accountHandle": "patisserie_exemple",
+    "accountHandle": "@patisserie_exemple",
     "sector": "Commerce",
     "occasion": "Noël",
     "territory": "Martinique",
@@ -169,7 +169,7 @@
   },
   {
     "businessName": "Le grill fictif",
-    "accountHandle": "grill_exemple",
+    "accountHandle": "@grill_exemple",
     "sector": "Resto",
     "occasion": "Toute l'année",
     "territory": "Guadeloupe",
@@ -181,7 +181,7 @@
   },
   {
     "businessName": "Rhum bar exemple",
-    "accountHandle": "rhum_exemple",
+    "accountHandle": "@rhum_exemple",
     "sector": "Bar",
     "occasion": "Carnaval",
     "territory": "Guadeloupe",
