@@ -114,6 +114,13 @@ function Admin() {
   );
 }
 function Queue() {
+  type Visual = FunctionReturnType<typeof api.admin.queue>["visuals"][number];
+  const [tab, show] = useState(0),
+    [filter, filterBy] = useState(""),
+    [query, search] = useState("");
+  const [undo, setUndo] = useState<Visual["_id"]>();
+  const stats = useQuery(api.game.stats);
+
   const [images] = useState(() => new Map<string, Blob>());
   const rows = useQuery(api.admin.queue);
   const upload = useAction(api.admin.upload);
@@ -136,147 +143,322 @@ function Queue() {
     }
   }
   if (!rows) return <Loader />;
+
+  const tabs = ["Propositions", "Retraits", "Visuels"];
+  const counts = [rows.submissions.length, rows.requests.length, rows.visuals.length];
+  const hidden = rows.visuals.filter((v) => v.status === "hidden").length;
+  const results = rows.visuals.filter(
+    (v) =>
+      (!filter || v.status === filter) &&
+      [v.businessName, v.accountHandle, v.text]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  const labels = { published: "En ligne", hidden: "Masqué", removed: "Supprimé" };
   return (
-    <main className="admin box">
-      <UserButton />
-      <h1>Modération</h1>
-      <NewsAdmin />
-      <PointsAdmin />
-      <p role="status">{message}</p>
-      <h2>Propositions</h2>
-      {rows.submissions.map((row) => {
-        function submit(e: FormEvent<HTMLFormElement>) {
-          e.preventDefault();
-          const element = e.currentTarget;
-          const form = new FormData(element);
-          const get = (k: string) => String(form.get(k)).trim();
-          void run(async () => {
-            const file = images.get(row._id);
-            if (!file) throw Error();
-            const { body, width, height } = await resize(file);
-            const { url, imageKey } = await upload({});
-            if (
-              !(await fetch(url, { method: "PUT", body, headers: { "Content-Type": "image/png" } })).ok
-            )
-              throw Error();
-            await publish({
-              id: row._id,
-              businessName: get("businessName"),
-              accountHandle: get("accountHandle"),
-              publishedAt: Date.parse(get("date")),
-              sector: get("sector"),
-              territory: get("territory"),
-              type: get("type"),
-              occasion: get("occasion"),
-              text: get("text"),
-              imageKey,
-              width,
-              height,
-              sourceUrl: get("source"),
-            });
-          });
-        }
-        return (
-          <article key={row._id}>
-            {row.url && (
-              <a target="_blank" rel="noreferrer" href={row.url}>
-                Ouvrir le post ↗
-              </a>
+    <main className="moderation">
+      <div className="modtop">
+        <a href="/" className="t">
+          Slop <em>ou Pwòp</em>
+        </a>
+        <h1>Modération</h1>
+        <a href="/">Voir le site ↗</a>
+        <UserButton />
+      </div>
+      <div className="modwrap">
+        <div className="kpis">
+          {[
+            "propositions en attente",
+            "demandes de retrait",
+            "en ligne · " + hidden + " masqués",
+            "votes au total",
+          ].map((text, i) => (
+            <div className="box" key={text}>
+              <b>{[counts[0], counts[1], stats?.visuals, stats?.votes][i] ?? "…"}</b>
+              {text}
+            </div>
+          ))}
+        </div>
+        <div className="modtabs">
+          {tabs.map((t, i) => (
+            <button type="button" aria-pressed={tab === i} key={t} onClick={() => show(i)}>
+              {t} <b>{counts[i]}</b>
+            </button>
+          ))}
+        </div>
+        <select
+          className="modselect"
+          aria-label="Section de modération"
+          value={tab}
+          onChange={(e) => show(Number(e.target.value))}
+        >
+          {tabs.map((t, i) => (
+            <option key={t} value={i}>
+              {t} ({counts[i]})
+            </option>
+          ))}
+        </select>
+        <p role="status">{message}</p>
+        {tab === 0 && counts[0] === 0 && <p className="box empty">Aucune proposition en attente.</p>}
+        {tab === 0 &&
+          rows.submissions.map((row) => {
+            function submit(e: FormEvent<HTMLFormElement>) {
+              e.preventDefault();
+              const element = e.currentTarget;
+              const form = new FormData(element);
+              const get = (k: string) => String(form.get(k)).trim();
+              void run(async () => {
+                const file = images.get(row._id);
+                if (!file) throw Error();
+                const { body, width, height } = await resize(file);
+                const { url, imageKey } = await upload({});
+                if (
+                  !(await fetch(url, { method: "PUT", body, headers: { "Content-Type": "image/png" } }))
+                    .ok
+                )
+                  throw Error();
+                await publish({
+                  id: row._id,
+                  businessName: get("businessName"),
+                  accountHandle: get("accountHandle"),
+                  publishedAt: Date.parse(get("date")),
+                  sector: get("sector"),
+                  territory: get("territory"),
+                  type: get("type"),
+                  occasion: get("occasion"),
+                  text: get("text"),
+                  imageKey,
+                  width,
+                  height,
+                  sourceUrl: get("source"),
+                });
+              });
+            }
+            return (
+              <article className="box proposal" key={row._id}>
+                <div className="submission-source">
+                  <PrivateImage images={images} row={row} />
+                  {row.url && (
+                    <a target="_blank" rel="noreferrer" href={row.url}>
+                      Ouvrir le post ↗
+                    </a>
+                  )}
+                  {row.note && (
+                    <p>
+                      <b>Message du visiteur</b>
+                      <br />
+                      {row.note}
+                    </p>
+                  )}
+                  <small>Proposé le {new Date(row._creationTime).toLocaleDateString("fr-FR")}</small>
+                </div>
+                <form onSubmit={submit}>
+                  <label>
+                    Lien source
+                    <input
+                      name="source"
+                      type="url"
+                      required
+                      pattern="https://.*"
+                      defaultValue={row.url}
+                    />
+                  </label>
+                  <label>
+                    Commerce
+                    <input name="businessName" maxLength={60} required />
+                  </label>
+                  <label>
+                    Crédit affiché (@compte ou site)
+                    <input name="accountHandle" maxLength={60} placeholder="@compte" required />
+                  </label>
+                  <label>
+                    Date du post
+                    <input name="date" type="date" required />
+                  </label>
+                  <label>
+                    Texte du visuel
+                    <textarea name="text" maxLength={2000} required />
+                  </label>
+                  {Object.entries(taxonomy).map(([k, options], i) => (
+                    <fieldset className={k === "sector" ? "wide" : ""} key={k}>
+                      <legend>{["Secteur", "Occasion", "Territoire", "Type"][i]}</legend>
+                      {options.map((o) => (
+                        <label key={o}>
+                          <input type="radio" name={k} required value={o} />
+                          <span>{o}</span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  ))}
+                  <div className="wide actions">
+                    <button className="pill primary" type="submit" disabled={busy}>
+                      Publier
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => run(() => reject({ id: row._id }))}
+                    >
+                      Rejeter
+                    </button>
+                  </div>
+                </form>
+              </article>
+            );
+          })}
+
+        {tab === 1 && counts[1] === 0 && <p className="box empty">Aucune demande de retrait.</p>}
+        {tab === 1 &&
+          rows.requests.map((r) => {
+            const item = rows.visuals.find((v) => v._id === r.visualId);
+            return (
+              <article className="box removal" key={r._id}>
+                {item && <img src={item.image} alt={item.businessName} />}
+                <div>
+                  <h3>{item?.businessName}</h3>
+                  {item?.accountHandle} · {r.contact}
+                  <blockquote>{r.reason}</blockquote>
+                  <a href={r.proofUrl} target="_blank" rel="noreferrer">
+                    Preuve ↗
+                  </a>
+                </div>
+                <div className="actions">
+                  <button
+                    type="button"
+                    className="pill primary"
+                    disabled={busy || item?.status === "removed"}
+                    onClick={() => run(() => close({ id: r._id, hide: true }))}
+                  >
+                    Masquer et clore
+                  </button>
+                  <button
+                    type="button"
+                    className="pill"
+                    disabled={busy}
+                    onClick={() => run(() => close({ id: r._id }))}
+                  >
+                    Clore sans suite
+                  </button>
+                  {item?.sourceUrl && (
+                    <a href={item.sourceUrl} target="_blank" rel="noreferrer">
+                      Ouvrir le post ↗
+                    </a>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        {tab === 2 && (
+          <>
+            <div className="modbar">
+              <input
+                aria-label="Rechercher un visuel"
+                type="search"
+                placeholder="Commerce, compte, texte…"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+              <select
+                aria-label="Statut du visuel"
+                value={filter}
+                onChange={(e) => filterBy(e.target.value)}
+              >
+                <option value="">Tous les statuts</option>
+                {Object.entries(labels).map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {undo && rows.visuals.some((v) => v._id === undo && v.status === "hidden") && (
+              <div className="undo">
+                Visuel masqué.{" "}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      await moderate({ id: undo, status: "published" });
+                      setUndo(undefined);
+                    })
+                  }
+                >
+                  Annuler
+                </button>
+              </div>
             )}
-            {row.note}
-            <form onSubmit={submit}>
-              <PrivateImage images={images} row={row} />
-              <label>
-                Lien source
-                <input name="source" type="url" required pattern="https://.*" defaultValue={row.url} />
-              </label>
-              <label>
-                Commerce
-                <input name="businessName" maxLength={60} required />
-              </label>
-              <label>
-                Crédit affiché (@compte ou site)
-                <input name="accountHandle" maxLength={60} placeholder="@compte" required />
-              </label>
-              <label>
-                Date du post
-                <input name="date" type="date" required />
-              </label>
-              <label>
-                Texte du visuel
-                <textarea name="text" maxLength={2000} required />
-              </label>
-              {Object.entries(taxonomy).map(([k, options], i) => (
-                <label key={k}>
-                  {["Secteur", "Occasion", "Territoire", "Type"][i]}
-                  <select name={k}>
-                    {options.map((o) => (
-                      <option key={o}>{o}</option>
-                    ))}
-                  </select>
-                </label>
-              ))}
-              <button className="pill primary" type="submit" disabled={busy}>
-                Publier
-              </button>
-              <button type="button" disabled={busy} onClick={() => run(() => reject({ id: row._id }))}>
-                Rejeter
-              </button>
-            </form>
-          </article>
-        );
-      })}
-      <h2>Demandes de retrait</h2>
-      {rows.requests.map((r) => (
-        <article key={r._id}>
-          <a href={`#${r.visualId}`}>{rows.visuals.find((v) => v._id === r.visualId)?.businessName}</a>
-          <a href={r.proofUrl} target="_blank" rel="noreferrer">
-            Preuve ↗
-          </a>
-          {r.contact} · {r.reason}
-          <button type="button" disabled={busy} onClick={() => run(() => close({ id: r._id }))}>
-            Clore
-          </button>
-        </article>
-      ))}
-      <h2>Visuels</h2>
-      {rows.visuals.map((v) => (
-        <article key={v._id} id={v._id}>
-          {v.businessName} · {v.accountHandle} · {v.occasion}
-          {v.sourceUrl && (
-            <a href={v.sourceUrl} target="_blank" rel="noreferrer">
-              Post ↗
-            </a>
-          )}
-          {v.status === "removed" ? (
-            "Supprimé"
-          ) : (
-            <>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() =>
-                  run(() =>
-                    moderate({ id: v._id, status: v.status === "hidden" ? "published" : "hidden" }),
-                  )
-                }
-              >
-                {v.status === "hidden" ? "Republier" : "Masquer"}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() =>
-                  confirm("Supprimer définitivement de la galerie ?") &&
-                  run(() => moderate({ id: v._id, status: "removed" }))
-                }
-              >
-                Supprimer
-              </button>
-            </>
-          )}
-        </article>
-      ))}
+            {!results.length && <p>Aucun visuel trouvé.</p>}
+            <div className="modgrid">
+              {results.map((v) => {
+                const c = v.counts,
+                  p = c?.pwop ?? 0,
+                  s = c?.slop ?? 0;
+                return (
+                  <article className="box modcard" key={v._id}>
+                    <div className="photo">
+                      <img alt={v.text || v.businessName} loading="lazy" src={v.image} />
+                      <strong data-status={v.status}>{labels[v.status]}</strong>
+                    </div>
+                    <div className="detail">
+                      <b>{v.businessName}</b>
+                      <small>
+                        {v.accountHandle} · {v.occasion}
+                      </small>
+                      <div className="mini">
+                        <span className="p" style={{ width: (100 * p) / (p + s || 1) + "%" }} />
+                        <span className="s" style={{ width: (100 * s) / (p + s || 1) + "%" }} />
+                      </div>
+                      <small>
+                        Pwòp {p} · Slop {s} · {c?.total ?? 0} votes
+                      </small>
+                    </div>
+                    <div className="controls">
+                      {v.sourceUrl && (
+                        <a href={v.sourceUrl} target="_blank" rel="noreferrer">
+                          Voir le post ↗
+                        </a>
+                      )}
+                      {v.status !== "removed" && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              run(async () => {
+                                const hide = v.status === "published";
+                                await moderate({ id: v._id, status: hide ? "hidden" : "published" });
+                                setUndo(hide ? v._id : undefined);
+                              })
+                            }
+                          >
+                            {v.status === "hidden" ? "Republier" : "Masquer"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              confirm("Supprimer définitivement de la galerie ?") &&
+                              run(() => moderate({ id: v._id, status: "removed" }))
+                            }
+                          >
+                            Supprimer
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </>
+        )}
+        <div className="syncbox box">
+          <NewsAdmin />
+          <PointsAdmin />
+        </div>
+      </div>
     </main>
   );
 }

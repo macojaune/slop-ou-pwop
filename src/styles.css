@@ -151,7 +151,7 @@ header .wrap {
   box-shadow: none;
   margin-left: 0.1em;
 }
-nav {
+header nav {
   display: flex;
   gap: 22px;
   margin-left: auto;
@@ -982,7 +982,7 @@ footer .logo em {
   container-type: inline-size;
 }
 @media (max-width: 900px) {
-  nav {
+  header nav {
     display: none;
   }
   .steps {
@@ -1575,5 +1575,344 @@ dialog select,
     grid-template-columns: 1fr;
     gap: 10px;
     padding-block: 32px;
+  }
+}
+.modtop,
+.modtabs,
+.actions,
+.modbar,
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.modtop {
+  background: var(--ink);
+  color: var(--bg);
+  padding: 12px 20px;
+  flex-wrap: wrap;
+  font-weight: 800;
+}
+.modtop .t {
+  font: 20px var(--disp);
+  text-decoration: none;
+}
+.modtop .t em {
+  color: var(--pw);
+  font-style: normal;
+}
+.modtop h1 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border: 2px solid;
+  padding: 3px 7px;
+  margin-right: auto;
+}
+.modwrap {
+  max-width: 1160px;
+  margin: auto;
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+.kpis,
+.modgrid,
+.syncbox,
+.proposal,
+.proposal form,
+.removal {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.kpis .box,
+.empty {
+  padding: 14px;
+  font: 700 14px var(--body);
+}
+.kpis b {
+  display: block;
+  font: 30px var(--disp);
+}
+.kpis .box:first-child {
+  background: var(--acc);
+}
+.modtabs,
+.modbar,
+.modselect {
+  margin-bottom: 20px;
+}
+.modtabs button,
+.moderation input,
+.moderation select,
+.moderation textarea {
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  padding: 9px 14px;
+  font-weight: 800;
+  min-width: 0;
+}
+.modtabs button[aria-pressed="true"],
+.undo {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: 4px 4px var(--acc);
+}
+.modtabs b {
+  padding: 1px 5px;
+  border: 2px solid;
+  background: var(--pw);
+  color: var(--ink);
+}
+.modselect {
+  display: none;
+  width: 100%;
+  box-shadow: 4px 4px var(--acc);
+}
+.proposal,
+.removal,
+.syncbox {
+  padding: 18px;
+  margin-block: 18px;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 22px;
+}
+.proposal form,
+.syncbox {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  margin-bottom: 0;
+}
+.proposal label,
+.proposal legend {
+  font-weight: 800;
+  font-size: 14px;
+}
+.proposal input,
+.proposal textarea,
+.modbar input {
+  width: 100%;
+  background: white;
+}
+.proposal fieldset {
+  margin: 0;
+  min-width: 0;
+}
+.proposal fieldset:not(.upload-area) {
+  padding: 0;
+  border: 0;
+}
+.proposal fieldset span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  background: white;
+  border: 2px solid var(--ink);
+  padding: 4px 9px;
+  margin: 3px;
+  cursor: pointer;
+}
+.proposal input[type="radio"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.proposal input:checked + span,
+.actions .primary {
+  background: var(--sl);
+  color: var(--bg);
+  box-shadow: 2px 2px var(--ink);
+}
+.proposal input:focus-visible + span {
+  outline: 3px solid var(--acc);
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.submission-source {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.submission-source p {
+  background: var(--bg);
+  border: 2px solid;
+  padding: 10px;
+}
+.removal {
+  grid-template-columns: 110px 1fr auto;
+}
+.removal img {
+  width: 100%;
+  border: 3px solid;
+}
+.removal blockquote {
+  margin: 12px 0;
+  padding-left: 12px;
+  border-left: 5px solid var(--acc);
+}
+.removal .actions {
+  flex-direction: column;
+  align-items: stretch;
+}
+.modcard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.modcard .photo {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border-bottom: 3px solid;
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+}
+.photo strong {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: var(--pw);
+  padding: 3px 8px;
+  border: 2px solid var(--ink);
+  text-transform: uppercase;
+  font-size: 12px;
+}
+.photo:has(:not([data-status="published"])[data-status]) img {
+  opacity: 0.42;
+  filter: grayscale(1);
+}
+.modcard .detail {
+  padding: 12px;
+  flex: 1;
+}
+.modcard small {
+  display: block;
+}
+.modcard .mini {
+  margin: 8px 0;
+}
+.controls {
+  gap: 0;
+  flex-wrap: wrap;
+}
+.controls > * {
+  border-top: 3px solid;
+  flex: auto;
+  text-align: center;
+  padding: 10px 4px;
+  font: 800 13px var(--body);
+  min-height: 44px;
+}
+.controls button:last-child {
+  color: #972044;
+  border-color: var(--ink);
+}
+.undo {
+  position: sticky;
+  top: 8px;
+  z-index: 3;
+  display: inline-block;
+  padding: 0 12px;
+  margin-bottom: 14px;
+}
+.undo button {
+  text-decoration: underline;
+  font-weight: 800;
+}
+.syncbox h3 {
+  font: 20px var(--disp);
+}
+.syncbox p {
+  margin: 10px 0;
+}
+@media (max-width: 900px) {
+  .modgrid,
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .proposal,
+  .removal,
+  .syncbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .removal img {
+    max-width: 160px;
+  }
+  .controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+@media (max-width: 620px) {
+  .modtabs {
+    display: none;
+  }
+  .modselect {
+    display: block;
+  }
+  .modwrap {
+    padding: 14px;
+  }
+  .modgrid,
+  .kpis {
+    gap: 10px;
+  }
+  .modbar {
+    flex-wrap: wrap;
+  }
+  .modtop {
+    padding: 10px 12px;
+  }
+  .modtop .t {
+    font-size: 16px;
+  }
+  .modtop h1 {
+    font-size: 10px;
+  }
+  .proposal form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modcard .detail {
+    padding: 8px;
+  }
+  .modbar select {
+    width: 100%;
+  }
+}
+.pager {
+  display: flex;
+  justify-content: center;
+}
+.propose input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.propose label {
+  font-weight: 800;
+}
+@media (max-width: 1000px) {
+  header nav {
+    display: flex;
+    gap: 0;
+  }
+  header nav a {
+    display: none;
+  }
+  header nav .pill {
+    padding: 6px 9px;
+    font-size: 14px;
+  }
+}
+@media (min-width: 1060px) {
+  #galerie .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

@@ -79,7 +79,10 @@ const ops = {
         .query("removalRequests")
         .withIndex("status", (q) => q.eq("status", "pending"))
         .collect(),
-      visuals: await ctx.db.query("visuals").collect(),
+      visuals: (await ctx.db.query("visuals").order("desc").collect()).map((row) => ({
+        ...row,
+        image: process.env.R2_PUBLIC_URL + "/" + row.imageKey,
+      })),
     };
   },
   async reject(ctx: Context, id: Infer<typeof submissionId>) {
@@ -88,8 +91,10 @@ const ops = {
     if (row.storageId) await ctx.storage.delete(row.storageId);
     await ctx.db.patch(id, { status: "rejected", storageId: undefined });
   },
-  async close(ctx: Context, id: Infer<typeof requestId>) {
-    if (!(await ctx.db.get(id))) throw new ConvexError("Demande introuvable.");
+  async close(ctx: Context, id: Infer<typeof requestId>, hide = false) {
+    const request = await ctx.db.get(id);
+    if (request?.status !== "pending") throw new ConvexError("Demande déjà traitée.");
+    if (hide) await ops.moderate(ctx, request.visualId, "hidden");
     await ctx.db.patch(id, { status: "closed" });
   },
   async moderate(ctx: Context, id: Infer<typeof visualId>, next: Infer<typeof status>) {
@@ -138,10 +143,10 @@ export const reject = mutation({
   },
 });
 export const close = mutation({
-  args: { id: requestId },
-  handler: async (ctx, { id }) => {
+  args: { id: requestId, hide: v.optional(v.boolean()) },
+  handler: async (ctx, { id, hide }) => {
     await requireAdmin(ctx);
-    await ops.close(ctx, id);
+    await ops.close(ctx, id, hide);
   },
 });
 export const moderate = mutation({
@@ -167,8 +172,8 @@ export const rejectAs = internalMutation({
   handler: (ctx, { id }) => ops.reject(ctx, id),
 });
 export const closeAs = internalMutation({
-  args: { actor, id: requestId },
-  handler: (ctx, { id }) => ops.close(ctx, id),
+  args: { actor, id: requestId, hide: v.optional(v.boolean()) },
+  handler: (ctx, { id, hide }) => ops.close(ctx, id, hide),
 });
 export const moderateAs = internalMutation({
   args: { actor, id: visualId, status },
