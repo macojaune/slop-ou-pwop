@@ -9,3 +9,4 @@ dist/
 .worktree/
 .DS_Store
 *.log
+convex/_generated/
