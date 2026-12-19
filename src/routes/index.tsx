@@ -6,6 +6,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { taxonomy } from "../../convex/schema";
 import { api, type Item, type Vote } from "../api";
 import { Explanation } from "../Explanation";
+import { Loader } from "../Fallback";
 import { Game, labels, percent, plural, Source } from "../Game";
 import { Hero, stripe } from "../Hero";
 import { Zoomable } from "../Zoom";
@@ -58,7 +59,7 @@ function Home() {
   }
   if (stats.error || gallery.error || history.error)
     return <p role="alert">Impossible de charger les visuels.</p>;
-  if (!stats.data || !gallery.data || !history.data) return <p>Chargement…</p>;
+  if (!stats.data || !gallery.data || !history.data) return <Loader />;
   const items = gallery.data;
   return (
     <>

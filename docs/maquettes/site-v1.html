@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFD79B;--pw:#F2994A;--acc:#D44F70;--sl:#7A2B8E;--ink:#241047;--pap:#FFF6E6;
+--disp:"Dela Gothic One","Arial Black",sans-serif;--bod:"Bricolage Grotesque",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--bod)}
+.cap,.d{color:var(--foreground)}
+.cap{font:600 12px system-ui;text-transform:uppercase;letter-spacing:.06em;opacity:.6;margin:0 0 8px}
+.d{font:13px/1.45 system-ui;opacity:.75;margin:0 0 14px;max-width:700px}
+.screen{width:1120px;zoom:.63;border:3px solid var(--ink);background:var(--bg);background-image:radial-gradient(#24104722 1.2px,transparent 1.2px);background-size:16px 16px;margin-bottom:34px;color:var(--ink);position:relative;overflow:hidden}
+.pad{padding:34px 40px}
+.box{background:var(--pap);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:8px;border:3px solid var(--ink);padding:10px 18px;font:800 16px var(--bod);background:var(--pap);box-shadow:3px 3px 0 var(--ink)}
+.pill.pri{background:var(--acc);color:var(--ink)}
+.pill.ink{background:var(--ink);color:var(--pap)}
+h2{font:44px/1 var(--disp);letter-spacing:-.02em}
+h2 em{font-style:normal;color:var(--sl)}
+
+/* 1. pagination */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:26px}
+.card{background:var(--pap);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);height:120px;position:relative;overflow:hidden}
+.card img{width:100%;height:100%;object-fit:cover;object-position:top;opacity:.9}
+.card:nth-child(odd){transform:rotate(-1.2deg)}.card:nth-child(even){transform:rotate(1deg)}
+.fade{height:60px;margin-top:-60px;position:relative;background:linear-gradient(transparent,var(--bg))}
+.pager{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:30px}
+.pg{min-width:46px;height:46px;display:grid;place-items:center;border:3px solid var(--ink);background:var(--pap);font:800 17px var(--bod);font-variant-numeric:tabular-nums;padding:0 10px}
+.pg.ar{background:var(--bg)}
+.pg.cur{background:var(--ink);color:var(--pap);box-shadow:4px 4px 0 var(--acc);transform:translate(-2px,-2px)}
+.pg.dots{border-color:transparent;background:transparent;letter-spacing:.1em}
+.pg.dim{opacity:.35}
+.pinfo{text-align:center;font:700 14px var(--bod);margin-top:12px;opacity:.75}
+
+/* 2. loader */
+.loader{height:460px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px}
+.coin{width:190px;height:240px;perspective:900px}
+.coin .in{width:100%;height:100%;position:relative;transform-style:preserve-3d;animation:flip 1.6s cubic-bezier(.7,0,.3,1) infinite}
+.face{position:absolute;inset:0;backface-visibility:hidden;border:3px solid var(--ink);box-shadow:7px 7px 0 var(--ink);display:grid;place-items:center;font:46px var(--disp);letter-spacing:-.02em}
+.face.a{background:var(--sl);color:var(--pap)}
+.face.b{background:var(--pw);color:var(--ink);transform:rotateY(180deg)}
+@keyframes flip{0%,30%{transform:rotateY(0) rotate(-3deg)}50%,80%{transform:rotateY(180deg) rotate(3deg)}100%{transform:rotateY(360deg) rotate(-3deg)}}
+.ltxt{font:800 18px var(--bod);display:flex;gap:10px;align-items:center}
+.ltxt i{display:inline-block;width:10px;height:10px;background:var(--ink);animation:blink 1s steps(2) infinite}
+.ltxt i:nth-child(2){animation-delay:.2s}.ltxt i:nth-child(3){animation-delay:.4s}
+@keyframes blink{50%{opacity:.15}}
+.side{position:absolute;left:28px;top:24px;font:20px var(--disp)}
+.side em{font-style:normal;color:var(--sl)}
+
+/* 3. 404 */
+.e404{display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:start}
+.big{font:180px/0.9 var(--disp);letter-spacing:-.05em;color:var(--ink);text-shadow:8px 8px 0 var(--acc)}
+.band{display:inline-block;background:var(--pap);border:3px solid var(--ink);padding:6px 14px;font:800 26px var(--bod);margin-top:20px;transform:rotate(-1.5deg);box-shadow:4px 4px 0 var(--ink)}
+.band.two{background:var(--pw);transform:rotate(1deg);margin-top:10px}
+.joke{margin-top:28px;display:flex;gap:12px;align-items:center;font:800 16px var(--bod)}
+.joke .pill{padding:8px 16px}
+.joke .s{background:var(--sl);color:var(--pap)}.joke .p{background:var(--pw)}
+.go{padding:22px 24px;margin-bottom:18px}
+.go p{font:700 15px var(--bod);margin-bottom:12px;opacity:.8}
+.projs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.proj{border:3px solid var(--ink);padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:2px}
+.proj b{font:800 15px var(--bod)}
+.proj span{font:600 12px var(--bod);opacity:.7}
+.proj:nth-child(4n+1){background:var(--bg)}.proj:nth-child(4n+4){background:#f7d7df}
+.more{margin-top:14px;font:800 15px var(--bod);text-decoration:underline;text-underline-offset:4px}
+
+/* 4. newsletter */
+.news{background:var(--ink);color:var(--pap);display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center;padding:38px 44px}
+.news h3{font:38px/1.05 var(--disp);letter-spacing:-.02em}
+.news h3 em{font-style:normal;color:var(--pw)}
+.news p{font:600 16px/1.45 var(--bod);opacity:.85;margin-top:12px;max-width:470px}
+.nf{display:flex;flex-direction:column;gap:10px}
+.nf .row{display:flex}
+.nf input{flex:1;border:3px solid var(--pap);background:var(--pap);padding:14px;font:600 16px var(--bod);color:#7a6a8a}
+.nf .pill{border-color:var(--pap);box-shadow:none;background:var(--pw);color:var(--ink)}
+.nf small{font:600 13px var(--bod);opacity:.7}
+.ok{display:inline-flex;gap:8px;background:var(--pw);color:var(--ink);font:800 14px var(--bod);padding:8px 12px;border:3px solid var(--pap)}
+
+/* 5. proposition */
+.prop{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
+.prop h3{font:30px var(--disp);letter-spacing:-.02em;margin-bottom:8px}
+.prop .lead{font:600 16px/1.45 var(--bod);opacity:.8}
+.form{padding:22px;display:flex;flex-direction:column;gap:12px}
+.drop{border:3px dashed var(--ink);background:#fff;height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:800 17px var(--bod)}
+.drop span{font:600 13px var(--bod);opacity:.65}
+.drop.has{border-style:solid;flex-direction:row;justify-content:flex-start;gap:14px;padding:12px;height:auto}
+.drop.has img{width:90px;height:110px;object-fit:cover;border:3px solid var(--ink)}
+.drop.has div{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.lbl{font:800 13px var(--bod);text-transform:uppercase;letter-spacing:.06em}
+.lbl i{font-style:normal;text-transform:none;letter-spacing:0;opacity:.6;font-weight:600}
+.inp{border:3px solid var(--ink);background:#fff;padding:11px 12px;font:600 15px var(--bod);color:#8a7d96}
+.or{display:flex;align-items:center;gap:10px;font:800 13px var(--bod);opacity:.6}
+.or::before,.or::after{content:"";flex:1;border-top:2px solid var(--ink)}
+.note{font:600 13px var(--bod);opacity:.7}
+</style></head><body>
+
+<p class="cap">1. Pagination de la galerie : 24 visuels par page (6 rangées de 4)</p>
+<p class="d">Le composant beUI « Animated Pagination », habillé au style du site : carrés, bordure encre, page courante en encre avec ombre rose qui glisse d'un numéro à l'autre. La page est dans l'URL (?page=2) et les filtres la remettent à 1. Changer de page remonte en haut de la galerie.</p>
+<div class="screen"><div class="pad">
+  <div class="cards">
+    <div class="card"><img src="https://slop-media.marvinl.com/images/cd9c73b4-473d-4343-b9a2-0fe8ab0f4945.jpg" alt=""></div>
+    <div class="card"><img src="https://slop-media.marvinl.com/images/e31c3b84-e630-42e4-9da6-c8bfc877b870.jpg" alt=""></div>
+    <div class="card"><img src="https://slop-media.marvinl.com/images/8381e2c2-031d-4829-8326-1d347573840a.jpg" alt=""></div>
+    <div class="card"><img src="https://slop-media.marvinl.com/images/dd7b8fb9-32eb-4abe-9508-e31b101c40ea.jpg" alt=""></div>
+  </div>
+  <div class="fade"></div>
+  <nav class="pager" aria-label="Pagination">
+    <span class="pg ar dim">«</span><span class="pg ar">‹</span>
+    <span class="pg">1</span><span class="pg cur">2</span><span class="pg">3</span><span class="pg">4</span><span class="pg">5</span><span class="pg dots">…</span><span class="pg">9</span>
+    <span class="pg ar">›</span><span class="pg ar">»</span>
+  </nav>
+  <p class="pinfo">Visuels 25 à 48 sur 203</p>
+</div></div>
+
+<p class="cap">2. Chargement</p>
+<p class="d">Remplace le « Chargement… » en texte brut. Une carte qui se retourne en boucle, Slop d'un côté, Pwòp de l'autre, au centre de l'écran. En mouvement réduit, la carte reste fixe et seuls les trois carrés clignotent.</p>
+<div class="screen">
+  <span class="side">Slop <em>ou Pwòp</em></span>
+  <div class="loader">
+    <div class="coin"><div class="in"><div class="face a">SLOP</div><div class="face b">PWÒP</div></div></div>
+    <p class="ltxt">Chargement des visuels <i></i><i></i><i></i></p>
+  </div>
+</div>
+
+<p class="cap">3. Page 404</p>
+<p class="d">Le retour vers le jeu en premier, puis les autres projets de MarvinL.com avec leurs vrais liens. Les deux boutons « Slop / Pwòp » sous le 404 sont une blague : un clic renvoie vers l'accueil.</p>
+<div class="screen"><div class="pad">
+  <div class="e404">
+    <div>
+      <div class="big">404</div>
+      <span class="band">Cette page n'existe pas.</span><br>
+      <span class="band two">Ou plus. Ou jamais.</span>
+      <div class="joke">Cette page, t'en penses quoi ? <span class="pill s">Slop</span><span class="pill p">Pwòp</span></div>
+    </div>
+    <div>
+      <div class="box go">
+        <p>Tu cherchais les visuels ?</p>
+        <span class="pill pri">Retour à Slop ou Pwòp →</span>
+      </div>
+      <div class="box go">
+        <p>Sinon, Marvin code d'autres trucs :</p>
+        <div class="projs">
+          <span class="proj"><b>Kalot Municipales</b><span>Les musiques de campagne en compétition</span></span>
+          <span class="proj"><b>#StayConnect</b><span>Les sorties musicales Antilles-Guyane</span></span>
+          <span class="proj"><b>O Mas La ?</b><span>Trouver son groupe à po au Carnaval</span></span>
+          <span class="proj"><b>Pani Limyè | Pani Dlo</b><span>La carte des coupures</span></span>
+          <span class="proj"><b>LeJusteCoin</b><span>Le jeu de l'immobilier en Guadeloupe</span></span>
+          <span class="proj"><b>Meet Pause</b><span>Une pause pendant les longues réunions</span></span>
+        </div>
+        <p class="more">Tous les projets sur MarvinL.com ↗</p>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<p class="cap">4. Newsletter, juste avant le footer</p>
+<p class="d">Un seul champ. L'inscription est confirmée par un email (double opt-in), puis le contact rejoint ta liste. Le texte parle de tes prochains projets, pas de Slop ou Pwòp seul.</p>
+<div class="screen">
+  <div class="news">
+    <div>
+      <h3>Le prochain projet,<br><em>tu le sais avant.</em></h3>
+      <p>Un email quand Marvin sort un nouveau projet ou une suite à Slop ou Pwòp. Pas de pub, désinscription en un clic.</p>
+    </div>
+    <div class="nf">
+      <div class="row"><span class="inp" style="flex:1;border-color:var(--pap)">ton@email.com</span><span class="pill">M'inscrire</span></div>
+      <small>Ton adresse sert seulement à ces emails.</small>
+      <span class="ok">✓ Regarde ta boîte mail pour confirmer.</span>
+    </div>
+  </div>
+</div>
+
+<p class="cap">5. Proposer un visuel : image seule acceptée</p>
+<p class="d">L'image suffit, le lien devient facultatif. Si le visiteur n'a pas le lien, c'est la modération qui retrouve la source avant de publier. Rien n'est publié sans crédit ni lien.</p>
+<div class="screen"><div class="pad">
+  <div class="prop">
+    <div>
+      <h3>Tu as vu passer un visuel ?</h3>
+      <p class="lead">Envoie l'image, ou le lien du post. On vérifie, on retrouve la source et on le met au vote.</p>
+    </div>
+    <div class="box form">
+      <span class="lbl">Image <i>(capture ou fichier)</i></span>
+      <div class="drop">Dépose l'image ici<span>ou clique pour choisir · ou colle une capture</span></div>
+      <div class="or">et / ou</div>
+      <span class="lbl">Lien du post <i>(facultatif)</i></span>
+      <span class="inp">https://instagram.com/p/…</span>
+      <span class="lbl">Note <i>(facultatif)</i></span>
+      <span class="inp">Vu sur la page de … à Jarry</span>
+      <div style="display:flex;align-items:center;gap:14px"><span class="pill pri">Proposer ce visuel</span><span class="note">Une image ou un lien suffit.</span></div>
+    </div>
+  </div>
+</div></div>
+
+</body></html>

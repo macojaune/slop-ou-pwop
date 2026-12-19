@@ -3,6 +3,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { ConvexProvider } from "convex/react";
+import { Loader } from "./Fallback";
 import { routeTree } from "./routeTree.gen";
 export function getRouter() {
   const url = import.meta.env.VITE_CONVEX_URL;
@@ -15,6 +16,7 @@ export function getRouter() {
   convex?.connect(queryClient);
   const router = createRouter({
     routeTree,
+    defaultPendingComponent: Loader,
     context: { queryClient },
     // biome-ignore lint/correctness/noComponentHookFactories: le fournisseur doit rester isolé par instance du routeur.
     Wrap: ({ children }) =>

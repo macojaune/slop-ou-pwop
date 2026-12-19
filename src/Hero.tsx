@@ -11,7 +11,7 @@ const DT = 192,
     [15, 47, 7, 39, 13, 45, 5, 37],
     [63, 31, 55, 23, 61, 29, 53, 21],
   ];
-function dither(col: string) {
+export function dither(col: string) {
   const px = 3,
     n = DT / px,
     dpr = Math.min(2, Math.ceil(devicePixelRatio || 1)),
