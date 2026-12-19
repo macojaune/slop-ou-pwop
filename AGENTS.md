@@ -5,9 +5,9 @@ Projet personnel public. Aucun secret ni donnée personnelle dans Git. Travail d
 (DEV), PR normale vers develop. main pour PROD sur autorisation. Aucun environnement DEMO.
 Respecter les limites de déploiement de la demande en cours.
 
-Vote anonyme. Non termine le vote. Oui et Je sais pas exigent un verdict. Les résultats
+Vote par compte Clerk. Non termine le vote. Oui et Je sais pas exigent un verdict. Les résultats
 sont des avis. Crédit et lien obligatoires pour les visuels réels. Retrait par formulaire.
-Garder le ton et la palette Dusk de la référence, sans sélecteur. Clerk uniquement en
+Garder le ton et la palette Dusk de la référence, sans sélecteur. Clerk pour le vote et la
 modération, contrôle serveur obligatoire. Images sur R2. Seed réservé au DEV.
 
 Toute opération d'admin existe aussi dans la CLI `slop` (docs/CLI.md), jeton côté Convex.

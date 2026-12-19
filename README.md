@@ -1,6 +1,6 @@
 # Slop ou Pwòp
 
-Jeu de vote anonyme sur les visuels commerciaux en Guadeloupe et Martinique.
+Jeu de vote par compte Clerk sur les visuels commerciaux en Guadeloupe et Martinique.
 Les résultats expriment les avis de la foule. [Passation](docs/HANDOFF.md) et
 [maquette](docs/maquette-v5.html).
 
