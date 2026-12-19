@@ -1,0 +1,10 @@
+.git
+.env*
+.output
+.tanstack
+node_modules
+*.log
+docs
+seed/flyers
+.worktree
+.convex

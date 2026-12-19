@@ -1,6 +1,8 @@
-import {defineConfig} from 'vite'
-import {tanstackStart} from '@tanstack/react-start/plugin/vite'
-import react from '@vitejs/plugin-react'
-import tailwind from '@tailwindcss/vite'
-import {nitro} from 'nitro/vite'
-export default defineConfig({plugins:[tailwind(),tanstackStart(),react(),nitro({preset:'node-server'})]})
+import tailwind from "@tailwindcss/vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import react from "@vitejs/plugin-react";
+import { nitro } from "nitro/vite";
+import { defineConfig } from "vite";
+export default defineConfig({
+  plugins: [tailwind(), tanstackStart(), react(), nitro({ preset: "node-server" })],
+});
