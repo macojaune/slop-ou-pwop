@@ -1,14 +1,15 @@
 import { convexQuery } from "@convex-dev/react-query";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { taxonomy } from "../../convex/schema";
 import { api, type Item, type Vote } from "../api";
 import { Explanation } from "../Explanation";
 import { Loader } from "../Fallback";
 import { Game, labels, percent, plural, Source } from "../Game";
 import { Hero, stripe } from "../Hero";
+import { Pagination } from "../Pagination";
 import { Zoomable } from "../Zoom";
 
 const signature = "Slopé avec le ❤️ par";
@@ -21,15 +22,17 @@ const sorts = {
   publishedOnSiteAt: "Les plus récents",
 };
 const filters = { sector: "Secteur", occasion: "Occasion", territory: "Territoire", type: "Type" };
-type Search = Partial<Record<keyof typeof filters | "q" | "sort", string>>;
+type Search = { page?: number } & Partial<Record<keyof typeof filters | "q" | "sort", string>>;
 export const Route = createFileRoute("/")({
   ssr: false,
-  validateSearch: (s): Search =>
-    Object.fromEntries(
+  validateSearch: (s): Search => ({
+    page: Number.isSafeInteger(s.page) && Number(s.page) > 1 ? Number(s.page) : undefined,
+    ...Object.fromEntries(
       Object.entries(s).filter(
         ([k, v]) => [...Object.keys(filters), "q", "sort"].includes(k) && typeof v === "string",
       ),
     ),
+  }),
   component: Home,
 });
 function deviceId() {
@@ -47,10 +50,15 @@ function deviceId() {
 function Home() {
   const [device] = useState(deviceId);
   const stats = useQuery(convexQuery(api.game.stats, {}));
-  const gallery = useQuery(convexQuery(api.game.gallery, {}));
+  const wall = useQuery(convexQuery(api.game.wall, {}));
+  const choices = useQuery(convexQuery(api.game.choices, {}));
   const history = useQuery(convexQuery(api.game.mine, { device }));
   const vote = useMutation(api.game.vote);
   const [selected, select] = useState<string>();
+  const gallery = useQuery({
+    ...convexQuery(api.game.deck, { device, selected }),
+    placeholderData: keepPreviousData,
+  });
   const [target, setTarget] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   function withdraw(id = "") {
@@ -60,7 +68,7 @@ function Home() {
   if (stats.error || gallery.error || history.error)
     return <p role="alert">Impossible de charger les visuels.</p>;
   if (!stats.data || !gallery.data || !history.data) return <Loader />;
-  const items = gallery.data;
+  const items = gallery.data.items;
   return (
     <>
       <header>
@@ -77,8 +85,9 @@ function Home() {
         </div>
       </header>
       <main>
-        <Hero items={items} stats={stats.data} />
+        <Hero items={wall.data ?? []} stats={stats.data} />
         <Game
+          progress={gallery.data}
           items={items}
           mine={history.data}
           selected={selected}
@@ -87,7 +96,6 @@ function Home() {
           withdraw={withdraw}
         />
         <Gallery
-          items={items}
           mine={history.data}
           pick={(id) => {
             select(id);
@@ -113,7 +121,7 @@ function Home() {
         </section>
         <dialog ref={dialog} className="box">
           <h2>Demander le retrait</h2>
-          <Request key={target} device={device} items={items} target={target} />
+          <Request key={target} device={device} items={choices.data ?? []} target={target} />
           <button type="button" onClick={() => dialog.current?.close()}>
             Fermer
           </button>
@@ -147,7 +155,15 @@ function Home() {
     </>
   );
 }
-function Request({ device, items, target }: { device: string; items?: Item[]; target?: string }) {
+function Request({
+  device,
+  items,
+  target,
+}: {
+  device: string;
+  items?: Pick<Item, "_id" | "businessName" | "occasion">[];
+  target?: string;
+}) {
   const propose = useMutation(api.game.propose);
   const remove = useMutation(api.game.remove);
   const [message, set] = useState("");
@@ -232,43 +248,33 @@ function Request({ device, items, target }: { device: string; items?: Item[]; ta
     </form>
   );
 }
-function Gallery({ items, mine, pick }: { items: Item[]; mine: Vote[]; pick: (id: string) => void }) {
+function Gallery({ mine, pick }: { mine: Vote[]; pick: (id: string) => void }) {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   function update(k: keyof Search, v: string) {
     void navigate({
-      search: (old) => ({ ...old, [k]: v || undefined }),
+      search: (old) => ({ ...old, page: undefined, [k]: v || undefined }),
       replace: true,
       resetScroll: false,
     });
   }
-  function score(v: Item) {
-    switch (search.sort) {
-      case "yes":
-      case "pwop":
-      case "slop":
-        return percent(v, search.sort);
-      case "publishedOnSiteAt":
-        return v.publishedOnSiteAt;
-      default:
-        return v.total;
-    }
-  }
+
+  const client = useQueryClient();
+  const { data, error } = useQuery({
+    ...convexQuery(api.game.page, search),
+    placeholderData: keepPreviousData,
+  });
+  useEffect(() => {
+    if (data && data.page < data.pages)
+      void client.prefetchQuery(convexQuery(api.game.page, { ...search, page: data.page + 1 }));
+  }, [client, data, search]);
+  if (error) return <p>Galerie indisponible.</p>;
+  if (!data) return <Loader />;
+  const { items: list, page, pages, total, counts } = data;
   const keys = Object.keys(filters) as (keyof typeof filters)[];
-  const count = (k: keyof typeof filters, value: string) => items.filter((v) => v[k] === value).length;
-  // Une valeur sans visuel n'est pas proposée, sauf si elle est déjà sélectionnée.
+  const count = (k: keyof typeof filters, value: string) => counts[k][encodeURIComponent(value)] ?? 0;
   const options = (k: keyof typeof filters) =>
     taxonomy[k].filter((value) => search[k] === value || count(k, value) > 0);
-  const list = items
-    .filter(
-      (v) =>
-        keys.every((k) => !search[k] || v[k] === search[k]) &&
-        [v.businessName, v.accountHandle, v.text]
-          .join(" ")
-          .toLowerCase()
-          .includes(search.q?.toLowerCase() ?? ""),
-    )
-    .sort((a, b) => score(b) - score(a));
   return (
     <section id="galerie">
       <div className="wrap">
@@ -299,21 +305,23 @@ function Gallery({ items, mine, pick }: { items: Item[]; mine: Vote[]; pick: (id
               Chercher
             </button>
           </form>
-          <div className="cats">
-            {["", ...options("sector")].map((s, i) => (
-              <button
-                type="button"
-                key={s}
-                className="cat"
-                style={stripe(i)}
-                aria-pressed={(search.sector ?? "") === s}
-                onClick={() => update("sector", s)}
-              >
-                {s || "Tous"}
-                <sup>{s ? count("sector", s) : items.length}</sup>
-              </button>
-            ))}
-          </div>
+          {(options("sector").length > 1 || search.sector) && (
+            <div className="cats">
+              {["", ...options("sector")].map((s, i) => (
+                <button
+                  type="button"
+                  key={s}
+                  className="cat"
+                  style={stripe(i)}
+                  aria-pressed={(search.sector ?? "") === s}
+                  onClick={() => update("sector", s)}
+                >
+                  {s || "Tous"}
+                  <sup>{s ? count("sector", s) : data.all}</sup>
+                </button>
+              ))}
+            </div>
+          )}
           <div className="filters">
             {keys.slice(1).map((k) => {
               const values = options(k);
@@ -350,7 +358,7 @@ function Gallery({ items, mine, pick }: { items: Item[]; mine: Vote[]; pick: (id
             </select>
           </div>
           <div className="count" aria-live="polite">
-            {list.length} visuels
+            {total} visuels
           </div>
         </div>
         <div className="grid">
@@ -401,6 +409,24 @@ function Gallery({ items, mine, pick }: { items: Item[]; mine: Vote[]; pick: (id
           })}
           {!list.length && <p>Aucun visuel ne correspond. Retire un filtre.</p>}
         </div>
+        {total > 0 && (
+          <>
+            <Pagination
+              page={page}
+              totalPages={pages}
+              onPageChange={(page) => {
+                void navigate({
+                  search: { ...search, page: page === 1 ? undefined : page },
+                  resetScroll: false,
+                });
+                document.getElementById("galerie")?.scrollIntoView();
+              }}
+            />
+            <p className="pinfo" aria-live="polite">
+              Visuels {(page - 1) * 24 + 1} à {Math.min(total, page * 24)} sur {total}
+            </p>
+          </>
+        )}
       </div>
     </section>
   );

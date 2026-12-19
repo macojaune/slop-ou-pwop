@@ -122,3 +122,23 @@ test("fixtures désactivées par défaut et idempotentes", async () => {
     vi.unstubAllEnvs();
   }
 });
+test("pagination, recherche, facettes et migration rejouable", async () => {
+  const { t, visualId } = await setup();
+  await t.run(async (ctx) => {
+    const row = await ctx.db.get(visualId);
+    if (!row) throw Error();
+    const { _id, _creationTime, ...data } = row;
+    for (let i = 0; i < 24; i++)
+      await ctx.db.insert("visuals", { ...data, businessName: "Autre", counts: undefined });
+  });
+  const page = await t.query(api.game.page, { page: 2 });
+  expect(page.items).toHaveLength(1);
+  expect(page.counts.sector.Bar).toBe(25);
+  expect((await t.query(api.game.page, { q: "AUTRE" })).total).toBe(24);
+  for (const [dryRun, changed] of [
+    [true, 24],
+    [false, 24],
+    [true, 0],
+  ] as const)
+    expect((await t.mutation(api.game.backfill, { dryRun })).changed).toBe(changed);
+});

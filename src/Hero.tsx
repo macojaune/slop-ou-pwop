@@ -51,7 +51,13 @@ export function stripe(i: number): CSSProperties {
     "--bo": `var(--o${col[1]})`,
   } as CSSProperties;
 }
-export function Hero({ items, stats }: { items: Item[]; stats: { votes: number; visuals: number } }) {
+export function Hero({
+  items,
+  stats,
+}: {
+  items: Pick<Item, "image">[];
+  stats: { votes: number; visuals: number };
+}) {
   const [paused, pause] = useState(false);
   const [n, set] = useState(0);
   useEffect(() => {
