@@ -9,7 +9,7 @@ import { Explanation } from "../Explanation";
 import { Game, labels, percent, plural, Source } from "../Game";
 import { Hero, stripe } from "../Hero";
 
-const signature = "Slopé avec cœur par";
+const signature = "Slopé avec le ❤️ par";
 
 const sorts = {
   total: "Les plus votés",
