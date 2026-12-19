@@ -34,6 +34,16 @@ export const proof = {
 export default defineSchema({
   visuals: defineTable({
     ...metadata,
+    counts: v.optional(
+      v.object({
+        yes: v.number(),
+        no: v.number(),
+        unsure: v.number(),
+        pwop: v.number(),
+        slop: v.number(),
+        total: v.number(),
+      }),
+    ),
     status,
     sourceUrl: v.string(),
     publishedOnSiteAt: v.number(),

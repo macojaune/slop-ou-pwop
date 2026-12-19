@@ -1,5 +1,14 @@
 import { ConvexError, v } from "convex/values";
-import { type Context, limits, mutation, query, totals } from "./db";
+import {
+  type Context,
+  internalMutation,
+  limits,
+  mutation,
+  query,
+  type ReadContext,
+  totals,
+  type Visual,
+} from "./db";
 import { proof, voteFields } from "./schema";
 
 function check(valid: unknown) {
@@ -18,31 +27,138 @@ async function throttle(ctx: Context, id: string, name: "vote" | "form") {
     throw new ConvexError("Trop de tentatives. Réessaie plus tard.");
   return key;
 }
+
+export const zero = { yes: 0, no: 0, unsure: 0, pwop: 0, slop: 0, total: 0 };
+async function fromCounters(ctx: ReadContext, id: string) {
+  const [yes, no, unsure, pwop, slop] = await Promise.all(
+    ["yes", "no", "unsure", "pwop", "slop"].map((k) => totals.count(ctx, id + k)),
+  );
+  return { yes, no, unsure, pwop, slop, total: yes + no + unsure };
+}
+export const backfill = internalMutation({
+  args: { dryRun: v.boolean() },
+  handler: async (ctx, { dryRun }) => {
+    const rows = await ctx.db.query("visuals").collect();
+    let changed = 0,
+      votes = 0;
+    for (const row of rows) {
+      const counts = await fromCounters(ctx, row._id);
+      if (row.status === "published") votes += counts.total;
+      if (
+        !row.counts ||
+        Object.entries(counts).some(([k, n]) => row.counts?.[k as keyof typeof counts] !== n)
+      ) {
+        changed++;
+        if (!dryRun) await ctx.db.patch(row._id, { counts });
+      }
+    }
+    return { rows: rows.length, changed, votes, global: await totals.count(ctx, "votes") };
+  },
+});
+function published(ctx: ReadContext) {
+  return ctx.db
+    .query("visuals")
+    .withIndex("visible", (q) => q.eq("status", "published"))
+    .order("desc");
+}
+function card({ createdBy, status, imageKey, counts, ...row }: Visual) {
+  return { ...row, image: process.env.R2_PUBLIC_URL + "/" + imageKey, ...(counts ?? zero) };
+}
+// Compatibilité des anciens onglets pendant le déploiement.
 export const gallery = query({
   args: {},
-  handler: async (ctx) => {
-    const rows = await ctx.db
-      .query("visuals")
-      .withIndex("visible", (q) => q.eq("status", "published"))
-      .order("desc")
+  handler: async (ctx) => (await published(ctx).collect()).map(card),
+});
+const facets = ["sector", "occasion", "territory", "type"] as const;
+const filter = v.optional(v.string());
+export const page = query({
+  args: {
+    sector: filter,
+    occasion: filter,
+    territory: filter,
+    type: filter,
+    q: filter,
+    sort: filter,
+    page: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const rows = await published(ctx).collect();
+    const counts: Record<string, Record<string, number>> = {};
+    for (const k of facets) {
+      const group: Record<string, number> = {};
+      for (const row of rows)
+        group[encodeURIComponent(row[k])] = (group[encodeURIComponent(row[k])] ?? 0) + 1;
+      counts[k] = group;
+    }
+    function score(row: Visual) {
+      const c = row.counts ?? zero;
+      switch (args.sort) {
+        case "yes":
+          return Math.round((100 * c.yes) / (c.total || 1));
+        case "pwop":
+        case "slop":
+          return Math.round((100 * c[args.sort]) / (c.pwop + c.slop || 1));
+        case "publishedOnSiteAt":
+          return row.publishedOnSiteAt;
+        default:
+          return c.total;
+      }
+    }
+    const q = args.q?.trim().toLowerCase() ?? "";
+    const matches = rows
+      .filter(
+        (r) =>
+          facets.every((k) => !args[k] || r[k] === args[k]) &&
+          [r.businessName, r.accountHandle, r.text].join(" ").toLowerCase().includes(q),
+      )
+      .sort((a, b) => score(b) - score(a));
+    const pages = Math.max(1, Math.ceil(matches.length / 24));
+    const page = Math.max(1, Math.min(pages, Math.floor(args.page || 1)));
+    return {
+      items: matches.slice(24 * (page - 1), 24 * page).map(card),
+      page,
+      pages,
+      total: matches.length,
+      all: rows.length,
+      counts,
+    };
+  },
+});
+export const wall = query({
+  args: {},
+  handler: async (ctx) =>
+    (await published(ctx).take(18)).map((r) => ({
+      image: process.env.R2_PUBLIC_URL + "/" + r.imageKey,
+    })),
+});
+export const choices = query({
+  args: {},
+  handler: async (ctx) =>
+    (await published(ctx).collect()).map(({ _id, businessName, occasion }) => ({
+      _id,
+      businessName,
+      occasion,
+    })),
+});
+export const deck = query({
+  args: { device: v.string(), selected: filter },
+  handler: async (ctx, { device, selected }) => {
+    const key = await hash(device);
+    const history = await ctx.db
+      .query("votes")
+      .withIndex("device", (q) => q.eq("deviceId", key))
       .collect();
-    return Promise.all(
-      rows.map(async ({ createdBy, status, imageKey, ...row }) => {
-        const [yes, no, unsure, pwop, slop] = await Promise.all(
-          ["yes", "no", "unsure", "pwop", "slop"].map((k) => totals.count(ctx, row._id + k)),
-        );
-        return {
-          ...row,
-          image: `${process.env.R2_PUBLIC_URL}/${imageKey}`,
-          yes,
-          no,
-          unsure,
-          pwop,
-          slop,
-          total: yes + no + unsure,
-        };
-      }),
-    );
+    const voted = new Set(history.map((v) => v.visualId));
+    const rows = await published(ctx).collect();
+    const next = rows.filter((r) => !voted.has(r._id));
+    const last = history.sort((a, b) => b._creationTime - a._creationTime)[0];
+    return {
+      remaining: next.length,
+      done: rows.length - next.length,
+      items: rows
+        .filter((r) => next.slice(0, 3).includes(r) || r._id === selected || r._id === last?.visualId)
+        .map(card),
+    };
   },
 });
 export const mine = query({
@@ -61,7 +177,8 @@ export const vote = mutation({
   handler: async (ctx, { device, ...data }) => {
     const { visualId, ai, verdict } = data;
     check((ai === "no") === (verdict === null));
-    check((await ctx.db.get(visualId))?.status === "published");
+    const row = await ctx.db.get(visualId);
+    if (row?.status !== "published") throw new ConvexError("Visuel indisponible.");
     const deviceId = await throttle(ctx, device, "vote");
     if (
       await ctx.db
@@ -71,6 +188,11 @@ export const vote = mutation({
     )
       throw new ConvexError("Déjà voté.");
     await ctx.db.insert("votes", { ...data, deviceId });
+    const counts = row.counts ?? (await fromCounters(ctx, visualId));
+    counts[ai]++;
+    counts.total++;
+    if (verdict) counts[verdict]++;
+    await ctx.db.patch(visualId, { counts });
     await totals.inc(ctx, "votes");
     await totals.add(ctx, visualId + ai, 1);
     if (verdict) await totals.add(ctx, visualId + verdict, 1);

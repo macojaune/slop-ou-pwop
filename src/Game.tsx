@@ -110,13 +110,14 @@ function Result({ item, vote }: { item: Item; vote: Vote }) {
 }
 type Props = {
   items: Item[];
+  progress?: { done: number; remaining: number };
   mine: Vote[];
   selected?: string;
   select: (id?: string) => void;
   save: (v: Vote) => Promise<unknown>;
   withdraw: (id: string) => void;
 };
-export function Game({ items, mine, selected, select, save, withdraw }: Props) {
+export function Game({ progress, items, mine, selected, select, save, withdraw }: Props) {
   const voted = new Map(mine.map((v) => [v.visualId, v]));
   const queue = items.filter((v) => !voted.has(v._id));
   const [last, setLast] = useState<Vote>();
@@ -167,7 +168,8 @@ export function Game({ items, mine, selected, select, save, withdraw }: Props) {
       </button>
     );
   }
-  const done = items.length - queue.length;
+  const done = progress?.done ?? items.length - queue.length,
+    remaining = progress?.remaining ?? queue.length;
   return (
     <section id="voter" className="vote">
       <div className="wrap">
@@ -176,7 +178,7 @@ export function Game({ items, mine, selected, select, save, withdraw }: Props) {
             À toi de <em>voter</em>
           </h2>
           <span className="vcount" aria-live="polite">
-            {done} {plural(done, "voté")} · {queue.length} {plural(queue.length, "restant")}
+            {done} {plural(done, "voté")} · {remaining} {plural(remaining, "restant")}
           </span>
         </div>
         {item ? (

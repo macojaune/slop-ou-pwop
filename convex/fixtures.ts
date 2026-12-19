@@ -45,6 +45,9 @@ export const insert = internalMutation({
     await totals.add(ctx, "votes", 100);
     const no = Math.round((100 - yes) * 0.7);
     const bad = Math.round(((100 - no) * slop) / 100);
+    await ctx.db.patch(id, {
+      counts: { yes, no, unsure: 100 - yes - no, slop: bad, pwop: 100 - no - bad, total: 100 },
+    });
     for (const [name, n] of Object.entries({
       yes,
       no,

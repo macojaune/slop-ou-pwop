@@ -10,6 +10,7 @@ import {
   type ReadContext,
   totals,
 } from "./db";
+import { zero } from "./game";
 import { metadata, status, taxonomy } from "./schema";
 
 // Chaque opération d'admin existe en deux portes : Clerk (site /admin) et jeton (CLI, via http.ts).
@@ -51,6 +52,7 @@ function sourceOf(value: string) {
 async function insertVisual(ctx: Context, data: Fields, sourceUrl: string, createdBy: string) {
   validate(data);
   const visualId = await ctx.db.insert("visuals", {
+    counts: zero,
     ...data,
     sourceUrl: sourceOf(sourceUrl),
     fixture: false,
