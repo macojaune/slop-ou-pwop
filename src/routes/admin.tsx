@@ -131,7 +131,7 @@ function Queue() {
             await publish({
               id: row._id,
               businessName: get("businessName"),
-              accountHandle: get("accountHandle").replace(/^@/, ""),
+              accountHandle: get("accountHandle"),
               publishedAt: Date.parse(get("date")),
               sector: get("sector"),
               territory: get("territory"),
@@ -160,8 +160,8 @@ function Queue() {
                 <input name="businessName" maxLength={60} required />
               </label>
               <label>
-                Compte source
-                <input name="accountHandle" maxLength={60} required />
+                Crédit affiché (@compte ou site)
+                <input name="accountHandle" maxLength={60} placeholder="@compte" required />
               </label>
               <label>
                 Date du post
@@ -207,7 +207,7 @@ function Queue() {
       <h2>Visuels</h2>
       {rows.visuals.map((v) => (
         <article key={v._id} id={v._id}>
-          {v.businessName} · @{v.accountHandle} · {v.occasion}
+          {v.businessName} · {v.accountHandle} · {v.occasion}
           {v.sourceUrl && (
             <a href={v.sourceUrl} target="_blank" rel="noreferrer">
               Post ↗
