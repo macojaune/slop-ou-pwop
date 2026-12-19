@@ -1,0 +1,57 @@
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+export const taxonomy = {
+  sector: ["Resto", "Traiteur", "Snack", "Soirée", "Bar", "Commerce", "Beauté"],
+  occasion: ["Noël", "Réveillon", "Nouvel An", "Carnaval", "Toute l'année"],
+  territory: ["Guadeloupe", "Martinique"],
+  type: ["Flyer", "Menu", "Affiche 4x3", "Post Insta"],
+};
+export const metadata = {
+  businessName: v.string(),
+  accountHandle: v.string(),
+  publishedAt: v.number(),
+  sector: v.string(),
+  occasion: v.string(),
+  territory: v.string(),
+  type: v.string(),
+  text: v.string(),
+  imageKey: v.string(),
+  width: v.number(),
+  height: v.number(),
+};
+export const status = v.union(v.literal("published"), v.literal("hidden"), v.literal("removed"));
+export const voteFields = {
+  visualId: v.id("visuals"),
+  ai: v.union(v.literal("yes"), v.literal("no"), v.literal("unsure")),
+  verdict: v.union(v.literal("pwop"), v.literal("slop"), v.null()),
+};
+export const proof = {
+  visualId: v.id("visuals"),
+  proofUrl: v.string(),
+  contact: v.string(),
+  reason: v.string(),
+};
+export default defineSchema({
+  visuals: defineTable({
+    ...metadata,
+    status,
+    sourceUrl: v.string(),
+    publishedOnSiteAt: v.number(),
+    createdBy: v.string(),
+    fixture: v.boolean(),
+  })
+    .index("visible", ["status", "publishedOnSiteAt"])
+    .index("image", ["imageKey"]),
+  votes: defineTable({ ...voteFields, deviceId: v.string() }).index("device", ["deviceId", "visualId"]),
+  submissions: defineTable({
+    url: v.string(),
+    note: v.string(),
+    deviceId: v.string(),
+    status: v.union(v.literal("pending"), v.literal("accepted"), v.literal("rejected")),
+    visualId: v.optional(v.id("visuals")),
+  }).index("status", ["status"]),
+  removalRequests: defineTable({
+    ...proof,
+    status: v.union(v.literal("pending"), v.literal("closed")),
+  }).index("status", ["status"]),
+});
