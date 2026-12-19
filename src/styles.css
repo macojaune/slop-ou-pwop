@@ -1534,3 +1534,46 @@ dialog select,
 .propose > * {
   min-width: 0;
 }
+.news {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 40px;
+  padding: 4vw max(5vw, (100vw - 1120px) / 2);
+  background: var(--ink);
+  color: var(--paper);
+  align-items: center;
+}
+.news h2 {
+  font: clamp(26px, 4vw, 38px) / 1.1 var(--disp);
+}
+.news em {
+  color: var(--pw);
+  font-style: normal;
+}
+.news .pill {
+  background: var(--pw);
+  color: var(--ink);
+  border-color: var(--paper);
+}
+.news small,
+.news label,
+.news p {
+  display: block;
+  margin: 12px 0;
+}
+.news .first-news {
+  position: fixed;
+  inset: auto 12px 18px;
+  z-index: 60;
+  margin: auto;
+  width: min(460px, 90vw);
+  padding: 20px;
+  color: var(--ink);
+}
+@media (max-width: 700px) {
+  .news {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding-block: 32px;
+  }
+}

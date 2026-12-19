@@ -1,6 +1,7 @@
 import type { FunctionReturnType } from "convex/server";
 import { useEffect } from "react";
 import { Images, resize } from "../Images";
+import { NewsAdmin } from "../News";
 
 type Submission = FunctionReturnType<typeof api.admin.queue>["submissions"][number];
 function PrivateImage({ row, images }: { row: Submission; images: Map<string, Blob> }) {
@@ -139,6 +140,7 @@ function Queue() {
     <main className="admin box">
       <UserButton />
       <h1>Modération</h1>
+      <NewsAdmin />
       <p role="status">{message}</p>
       <h2>Propositions</h2>
       {rows.submissions.map((row) => {

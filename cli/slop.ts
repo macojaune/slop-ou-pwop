@@ -12,6 +12,7 @@ Configuration (variables d'environnement, ou .env.local du dossier courant) :
   SLOP_ADMIN_TOKEN   jeton d'admin (empreinte enregistrée côté Convex)
 
 Commandes :
+  newsletter | newsletter-retry [--dry-run]
   whoami                         vérifie le jeton
   taxonomy                       valeurs autorisées (secteur, occasion, territoire, type)
   queue                          propositions et demandes de retrait en attente
@@ -142,6 +143,10 @@ const { values, positionals } = parseArgs({
 const [command, ...rest] = positionals;
 
 switch (values.help ? "help" : command) {
+  case "newsletter":
+  case "newsletter-retry":
+    print(values["dry-run"] ? { dryRun: true, status: await call("newsletter") } : await call(command));
+    break;
   case "whoami":
     print(await call("whoami"));
     break;

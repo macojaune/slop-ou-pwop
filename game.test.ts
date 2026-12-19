@@ -181,3 +181,19 @@ test("images privées, refus anonyme et suppression après rejet", async () => {
     await t.run((ctx) => ctx.storage.get(row.storageId as NonNullable<typeof row.storageId>)),
   ).toBeNull();
 });
+test("consentement explicite et retrait sans Brevo, relance privée", async () => {
+  const { t, admin } = await setup();
+  const user = t.withIdentity({ subject: "visitor" });
+  await expect(user.query(api.news.status)).rejects.toThrow();
+  await expect(user.mutation(api.news.restart)).rejects.toThrow();
+  await expect(t.action(api.news.change, { enabled: true, source: "bloc" })).rejects.toThrow();
+  await user.mutation(api.news.record, {
+    enabled: true,
+    email: "fixture@example.invalid",
+    source: "bloc",
+  });
+  expect(await admin.query(api.news.status)).toEqual({ configured: false, pending: 1, subscribed: 1 });
+  await user.action(api.news.change, { enabled: false, source: "bloc" });
+  expect((await admin.query(api.news.status)).subscribed).toBe(0);
+  expect(await t.run((ctx) => ctx.db.query("consents").collect())).toHaveLength(2);
+});
