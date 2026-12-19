@@ -246,3 +246,19 @@ test("ZIKAK attend la liaison, reprend les reçus et distingue les conflits", as
     vi.unstubAllGlobals();
   }
 });
+test("masquer et clore exige le rôle admin et ne rejoue pas un retrait", async () => {
+  const { t, admin, visualId } = await setup();
+  await t.mutation(api.game.remove, {
+    device,
+    visualId,
+    contact: "fixture",
+    reason: "test",
+    proofUrl: submission.url,
+  });
+  const args = { id: (await admin.query(api.admin.queue)).requests[0]._id, hide: true };
+  await expect(t.mutation(api.admin.close, args)).rejects.toThrow();
+  await admin.mutation(api.admin.close, args);
+  expect((await admin.query(api.admin.queue)).requests).toHaveLength(0);
+  expect((await t.query(api.game.stats)).visuals).toBe(0);
+  await expect(admin.mutation(api.admin.close, args)).rejects.toThrow();
+});

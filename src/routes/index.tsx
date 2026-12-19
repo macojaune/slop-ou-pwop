@@ -189,7 +189,7 @@ function Site() {
           </button>
         </dialog>
       </main>
-      <News />
+      <News key={userId ?? "public"} />
       <footer>
         <div className="wrap">
           <p className="signature">

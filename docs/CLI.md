@@ -102,3 +102,12 @@ Activer ensuite ZIKAK_SYNC_ENABLED=true. Une référence immuable par vote.
 reprises avec lecture préalable du reçu. Examiner les rapprochements en attente
 dans ZIKAK et corriger les erreurs bloquantes avant `bun run slop zikak-retry --dry-run`
 puis sans le drapeau (100 mouvements maximum). Ne pas changer les références.
+
+## Retraits et visuels
+
+`bun run slop hide-close <requestId> [--dry-run]` masque le visuel et clôt la demande
+en une transaction (POST /admin, op close, args id et hide=true). Pour clore sans suite,
+utiliser close. Pour annuler un masquage, utiliser status avec published.
+La sortie visuals contient les compteurs, le lien et le statut. Filtrer avec --status
+et rechercher dans la sortie JSON sur businessName, accountHandle ou text.
+Exemple de recherche combinée dans la CLI : `bun run slop visuals --status published --search Noël`.

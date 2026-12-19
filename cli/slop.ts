@@ -17,11 +17,12 @@ Commandes :
   whoami                         vérifie le jeton
   taxonomy                       valeurs autorisées (secteur, occasion, territoire, type)
   queue                          propositions et demandes de retrait en attente
-  visuals [--status <s>]         liste les visuels (published | hidden | removed)
+  visuals [--status <s>] [--search <q>]         liste les visuels (published | hidden | removed)
   add <image> [options]          envoie l'image (fichier ou URL https) et publie le visuel
   publish <submissionId> [image] [options]
                                  publie une proposition en attente (lien source = la proposition)
   reject <submissionId>          refuse une proposition
+  hide-close <requestId>         masque et clôt en une opération
   close <requestId>              clôt une demande de retrait
   status <visualId> <published|hidden|removed>
                                  masque, republie ou supprime (définitif) un visuel
@@ -120,7 +121,14 @@ async function sendImage(image: Awaited<ReturnType<typeof readImage>>) {
   return signed;
 }
 
-type Visual = { _id: string; status: string; sourceUrl: string; businessName: string };
+type Visual = {
+  accountHandle: string;
+  text: string;
+  _id: string;
+  status: string;
+  sourceUrl: string;
+  businessName: string;
+};
 type Queue = { submissions: { _id: string; url: string }[]; requests: unknown[]; visuals: Visual[] };
 
 const { values, positionals } = parseArgs({
@@ -136,6 +144,7 @@ const { values, positionals } = parseArgs({
     type: { type: "string" },
     text: { type: "string" },
     status: { type: "string" },
+    search: { type: "string" },
     "allow-same-source": { type: "boolean" },
     "dry-run": { type: "boolean" },
     help: { type: "boolean", short: "h" },
@@ -165,7 +174,14 @@ switch (values.help ? "help" : command) {
   }
   case "visuals": {
     const { visuals } = await call<Queue>("queue");
-    print(visuals.filter((row) => !values.status || row.status === values.status));
+    const q = values.search?.toLowerCase() ?? "";
+    print(
+      visuals.filter(
+        (row) =>
+          (!values.status || row.status === values.status) &&
+          [row.businessName, row.accountHandle, row.text].join(" ").toLowerCase().includes(q),
+      ),
+    );
     break;
   }
   case "add":
@@ -216,6 +232,14 @@ switch (values.help ? "help" : command) {
     print({ id, image: signed.publicUrl, ...preview });
     break;
   }
+  case "hide-close":
+    if (!rest[0]) fail("Identifiant de retrait obligatoire.");
+    print(
+      values["dry-run"]
+        ? { dryRun: true, id: rest[0], hide: true }
+        : await call("close", { id: rest[0], hide: true }),
+    );
+    break;
   case "reject":
   case "close":
     if (!rest[0]) fail(`usage : slop ${command} <id>`);

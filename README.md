@@ -67,3 +67,12 @@ Pour le test connecté, réserver un DEV contenant uniquement les 16 fixtures, l
 `bun run dev` sur localhost:5173, puis `bun seed/verify.mjs`. Deux contextes Chromium
 indépendants enregistrent six votes réels de test et vérifient le compteur distant
 et la hauteur du jeu. Ces votes restent en DEV. Ne pas exécuter sur un jeu de données réel.
+
+## Comptes et modération
+
+La galerie et les résultats sont publics. Un compte Clerk est requis pour voter et
+proposer. Les anciens votes anonymes restent dans les totaux. Les images proposées
+restent privées dans Convex jusqu’au rejet ou à la publication sur R2. Pour les
+consentements et les points, consulter [la configuration serveur](docs/CLI.md).
+Le scénario historique de vote anonyme dans le script de vérification du seed
+est antérieur à la connexion obligatoire. Ne pas l'utiliser comme recette connectée.
