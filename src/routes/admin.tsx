@@ -13,6 +13,7 @@ import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { type FormEvent, useState } from "react";
 import { taxonomy } from "../../convex/schema";
 import { api } from "../api";
+import { Loader } from "../Fallback";
 export const Route = createFileRoute("/admin")({
   ssr: false,
   component: Admin,
@@ -97,7 +98,7 @@ function Queue() {
       lock(false);
     }
   }
-  if (!rows) return <p>Chargement…</p>;
+  if (!rows) return <Loader />;
   return (
     <main className="admin box">
       <UserButton />
