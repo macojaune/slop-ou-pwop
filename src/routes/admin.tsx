@@ -141,6 +141,7 @@ function Queue() {
       <UserButton />
       <h1>Modération</h1>
       <NewsAdmin />
+      <PointsAdmin />
       <p role="status">{message}</p>
       <h2>Propositions</h2>
       {rows.submissions.map((row) => {
@@ -277,5 +278,41 @@ function Queue() {
         </article>
       ))}
     </main>
+  );
+}
+function PointsAdmin() {
+  const status = useQuery(api.zikak.status);
+  const restart = useMutation(api.zikak.restart);
+  const [message, set] = useState("");
+  return (
+    <section>
+      <h3>ZIKAK</h3>
+      {status && (
+        <>
+          <p>
+            {status.enabled ? "Activé" : "Désactivé"} · {status.points} pt/vote · plafond {status.cap}
+            /jour · {status.pending} en attente
+          </p>
+          {Object.entries(status.states).map(([state, count]) => (
+            <p key={state}>
+              {state} · {count}
+            </p>
+          ))}
+          <button
+            className="pill"
+            type="button"
+            disabled={!status.enabled || !status.pending}
+            onClick={() =>
+              restart({})
+                .then((r) => set(r.scheduled + " reprises programmées"))
+                .catch(() => set("Relance impossible."))
+            }
+          >
+            Relancer ZIKAK
+          </button>
+          <span role="status">{message}</span>
+        </>
+      )}
+    </section>
   );
 }

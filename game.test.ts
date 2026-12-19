@@ -197,3 +197,52 @@ test("consentement explicite et retrait sans Brevo, relance privée", async () =
   expect((await admin.query(api.news.status)).subscribed).toBe(0);
   expect(await t.run((ctx) => ctx.db.query("consents").collect())).toHaveLength(2);
 });
+test("ZIKAK fermé par défaut et réservé aux admins", async () => {
+  const { t, admin } = await setup();
+  await expect(t.query(api.zikak.status)).rejects.toThrow();
+  await expect(t.withIdentity({ subject: "reader" }).mutation(api.zikak.restart)).rejects.toThrow();
+  expect(await admin.query(api.zikak.status)).toMatchObject({ enabled: false, pending: 0 });
+});
+test("ZIKAK attend la liaison, reprend les reçus et distingue les conflits", async () => {
+  const { deliver, outcome } = await import("./convex/zikak");
+  for (const code of [400, 401, 409, 413, 415, 422]) expect(outcome(code)).toBe("blocked_" + code);
+  expect(outcome(409, "identity_unresolved")).toBe("identity_unresolved");
+  expect(outcome(500)).toBe("retry");
+  const row = {
+    subject: "fixture",
+    voteId: "demo",
+    amount: 1,
+    occurredAt: new Date().toISOString(),
+    attempt: 0,
+  };
+  const mock = vi.fn();
+  vi.stubGlobal("fetch", mock);
+  vi.stubEnv("ZIKAK_SYNC_ENABLED", "true");
+  vi.stubEnv("ZIKAK_API_ORIGIN", "https://fixture.invalid");
+  vi.stubEnv("ZIKAK_INTEGRATION_TOKEN", "fixture");
+  vi.stubEnv("CLERK_SECRET_KEY", "fixture");
+  try {
+    const identity = { subject_id: row.subject, application_id: "demo", can_sync_points: false };
+    mock.mockResolvedValueOnce(Response.json(identity));
+    expect((await deliver(row, [])).state).toBe("identity_unresolved");
+    expect(mock).toHaveBeenCalledTimes(1);
+    mock
+      .mockResolvedValueOnce(Response.json({ ...identity, can_sync_points: true }))
+      .mockResolvedValueOnce(Response.json({ error: "identity_unresolved" }, { status: 409 }));
+    expect((await deliver(row, [])).state).toBe("identity_unresolved");
+    mock.mockResolvedValueOnce(
+      Response.json({
+        batch_id: "vote-demo",
+        entries_count: 1,
+        applied: true,
+        application_id: "demo",
+        applied_at: row.occurredAt,
+      }),
+    );
+    expect((await deliver({ ...row, attempt: 1 }, [])).state).toBe("sent");
+    expect(mock.mock.calls.at(-1)?.[1].method).toBe("GET");
+  } finally {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  }
+});

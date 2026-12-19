@@ -12,6 +12,7 @@ import {
   type Visual,
 } from "./db";
 import { proof, voteFields } from "./schema";
+import { reward } from "./zikak";
 
 function check(valid: unknown) {
   if (!valid) throw new ConvexError("Données invalides.");
@@ -200,7 +201,8 @@ export const mine = query({
 export const vote = mutation({
   args: voteFields,
   handler: async (ctx, data) => {
-    const { subject } = await account(ctx);
+    const user = await account(ctx);
+    const { subject } = user;
     const { visualId, ai, verdict } = data;
     check((ai === "no") === (verdict === null));
     const row = await ctx.db.get(visualId);
@@ -213,7 +215,8 @@ export const vote = mutation({
         .unique()
     )
       throw new ConvexError("Déjà voté.");
-    await ctx.db.insert("votes", { ...data, subject });
+    const voteId = await ctx.db.insert("votes", { ...data, subject });
+    await reward(ctx, user, voteId);
     const counts = row.counts ?? (await fromCounters(ctx, visualId));
     counts[ai]++;
     counts.total++;

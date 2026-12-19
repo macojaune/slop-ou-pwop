@@ -71,6 +71,18 @@ export default defineSchema({
     busyUntil: v.optional(v.number()),
     zikak: v.string(),
   }).index("subject", ["subject"]),
+  rewards: defineTable({
+    subject: v.string(),
+    userId: v.id("users"),
+    voteId: v.id("votes"),
+    day: v.string(),
+    amount: v.number(),
+    occurredAt: v.string(),
+    state: v.string(),
+    attempt: v.number(),
+    lease: v.optional(v.number()),
+    receipt: v.optional(v.string()),
+  }).index("day", ["subject", "day"]),
   votes: defineTable({
     ...voteFields,
     deviceId: v.optional(v.string()),
