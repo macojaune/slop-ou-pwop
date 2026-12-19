@@ -34,7 +34,7 @@ try {
       const name = await page.locator(".vname").innerText();
       assert.match(await page.locator(".vmeta").innerText(), /fictif/);
       for (const key of keys) await page.keyboard.press(key);
-      await page.waitForFunction((old) => document.querySelector(".vname")?.innerText !== old, name);
+      await page.waitForFunction((old) => document.querySelector(".vname")?.textContent !== old, name);
       await other.waitForFunction(
         (old) => Number(document.querySelector(".hbar b:last-of-type")?.textContent) === old + 1,
         count,
