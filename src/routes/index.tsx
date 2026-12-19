@@ -253,6 +253,10 @@ function Gallery({ items, mine, pick }: { items: Item[]; mine: Vote[]; pick: (id
     }
   }
   const keys = Object.keys(filters) as (keyof typeof filters)[];
+  const count = (k: keyof typeof filters, value: string) => items.filter((v) => v[k] === value).length;
+  // Une valeur sans visuel n'est pas proposée, sauf si elle est déjà sélectionnée.
+  const options = (k: keyof typeof filters) =>
+    taxonomy[k].filter((value) => search[k] === value || count(k, value) > 0);
   const list = items
     .filter(
       (v) =>
@@ -294,7 +298,7 @@ function Gallery({ items, mine, pick }: { items: Item[]; mine: Vote[]; pick: (id
             </button>
           </form>
           <div className="cats">
-            {["", ...taxonomy.sector].map((s, i) => (
+            {["", ...options("sector")].map((s, i) => (
               <button
                 type="button"
                 key={s}
@@ -304,27 +308,32 @@ function Gallery({ items, mine, pick }: { items: Item[]; mine: Vote[]; pick: (id
                 onClick={() => update("sector", s)}
               >
                 {s || "Tous"}
-                <sup>{items.filter((v) => !s || v.sector === s).length}</sup>
+                <sup>{s ? count("sector", s) : items.length}</sup>
               </button>
             ))}
           </div>
           <div className="filters">
-            {keys.slice(1).map((k) => (
-              <div key={k} className="fg">
-                <span className="lbl">{filters[k]}</span>
-                {taxonomy[k].map((s) => (
-                  <button
-                    type="button"
-                    key={s}
-                    className="pill sm"
-                    aria-pressed={search[k] === s}
-                    onClick={() => update(k, search[k] === s ? "" : s)}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            ))}
+            {keys.slice(1).map((k) => {
+              const values = options(k);
+              // Un seul choix possible ne filtre rien : le groupe est masqué.
+              if (values.length < 2 && !search[k]) return null;
+              return (
+                <div key={k} className="fg">
+                  <span className="lbl">{filters[k]}</span>
+                  {values.map((s) => (
+                    <button
+                      type="button"
+                      key={s}
+                      className="pill sm"
+                      aria-pressed={search[k] === s}
+                      onClick={() => update(k, search[k] === s ? "" : s)}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              );
+            })}
             <select
               className="sort"
               aria-label="Trier"

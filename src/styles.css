@@ -390,22 +390,10 @@ section {
   background: var(--c1);
   color: var(--o1);
 }
-.filters .pill.sm::before {
-  content: "";
-  width: 9px;
-  height: 9px;
-  border: 2px solid currentColor;
-}
-.filters .pill.sm[aria-pressed="true"]::before {
-  background: currentColor;
-}
-.pill.sm[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--paper);
-}
+.pill.sm[aria-pressed="true"],
 .pill.sm[aria-pressed="true"]:hover {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--acc);
+  color: var(--ink);
 }
 .sort {
   margin-left: auto;
