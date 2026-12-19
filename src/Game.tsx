@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Item, Vote } from "./api";
+import { Zoomable } from "./Zoom";
 
 export function plural(count: number, word: string) {
   return count > 1 ? `${word}s` : word;
@@ -187,7 +188,7 @@ export function Game({ items, mine, selected, select, save, withdraw }: Props) {
                 key={item._id}
                 className={`fx cur ${sending ? (sending.verdict === "slop" ? "out-l" : "out-r") : "in"}`}
               >
-                <img src={item.image} alt={item.text || item.businessName} />
+                <Zoomable src={item.image} alt={item.text || item.businessName} />
               </div>
             </div>
             <div className="box vpanel">

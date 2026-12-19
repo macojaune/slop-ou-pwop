@@ -8,6 +8,7 @@ import { api, type Item, type Vote } from "../api";
 import { Explanation } from "../Explanation";
 import { Game, labels, percent, plural, Source } from "../Game";
 import { Hero, stripe } from "../Hero";
+import { Zoomable } from "../Zoom";
 
 const signature = "Slopé avec le ❤️ par";
 
@@ -365,7 +366,7 @@ function Gallery({ items, mine, pick }: { items: Item[]; mine: Vote[]; pick: (id
                 <div className="top">
                   <span className="tag">{v.occasion}</span>
                   <div className="fx">
-                    <img loading="lazy" src={v.image} alt={v.text || v.businessName} />
+                    <Zoomable lazy src={v.image} alt={v.text || v.businessName} />
                   </div>
                 </div>
                 <div className="bd">
