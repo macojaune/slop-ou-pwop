@@ -52,7 +52,19 @@ export default defineSchema({
   })
     .index("visible", ["status", "publishedOnSiteAt"])
     .index("image", ["imageKey"]),
-  votes: defineTable({ ...voteFields, deviceId: v.string() }).index("device", ["deviceId", "visualId"]),
+  users: defineTable({
+    subject: v.string(),
+    createdAt: v.number(),
+    newsletter: v.boolean(),
+    zikak: v.string(),
+  }).index("subject", ["subject"]),
+  votes: defineTable({
+    ...voteFields,
+    deviceId: v.optional(v.string()),
+    subject: v.optional(v.string()),
+  })
+    .index("account", ["subject", "visualId"])
+    .index("device", ["deviceId", "visualId"]),
   submissions: defineTable({
     url: v.string(),
     note: v.string(),

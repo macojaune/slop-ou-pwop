@@ -1,7 +1,10 @@
+import { frFR } from "@clerk/localizations";
+import { ClerkProvider, SignInButton, UserButton, useAuth } from "@clerk/react";
 import { convexQuery } from "@convex-dev/react-query";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation } from "convex/react";
+import { useQuery as live, useConvex, useConvexAuth, useMutation } from "convex/react";
+import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { taxonomy } from "../../convex/schema";
 import { api, type Item, type Vote } from "../api";
@@ -48,27 +51,57 @@ function deviceId() {
   return id;
 }
 function Home() {
+  const client = useConvex();
+  return (
+    <ClerkProvider
+      publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY}
+      localization={frFR}
+      appearance={{
+        variables: {
+          colorPrimary: "#7a2b8e",
+          colorBackground: "#fff6e6",
+          colorForeground: "#241047",
+          fontFamily: "var(--body)",
+          borderRadius: "0px",
+        },
+      }}
+    >
+      <ConvexProviderWithClerk client={client} useAuth={useAuth}>
+        <Site />
+      </ConvexProviderWithClerk>
+    </ClerkProvider>
+  );
+}
+function Site() {
+  const { isAuthenticated } = useConvexAuth();
+  const { userId } = useAuth();
+  const register = useMutation(api.game.register);
+  useEffect(() => {
+    if (userId && isAuthenticated) void register({}).catch(() => {});
+  }, [isAuthenticated, register, userId]);
+
   const [device] = useState(deviceId);
   const stats = useQuery(convexQuery(api.game.stats, {}));
   const wall = useQuery(convexQuery(api.game.wall, {}));
   const choices = useQuery(convexQuery(api.game.choices, {}));
-  const history = useQuery(convexQuery(api.game.mine, { device }));
+  const history = live(api.game.mine, {});
   const vote = useMutation(api.game.vote);
   const [selected, select] = useState<string>();
-  const gallery = useQuery({
-    ...convexQuery(api.game.deck, { device, selected }),
-    placeholderData: keepPreviousData,
-  });
+  const deck = live(api.game.deck, { selected });
+  const [cached, cache] = useState<typeof deck>();
+  useEffect(() => {
+    if (deck) cache(deck);
+  }, [deck]);
+  const gallery = deck ?? cached;
   const [target, setTarget] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   function withdraw(id = "") {
     setTarget(id);
     dialog.current?.showModal();
   }
-  if (stats.error || gallery.error || history.error)
-    return <p role="alert">Impossible de charger les visuels.</p>;
-  if (!stats.data || !gallery.data || !history.data) return <Loader />;
-  const items = gallery.data.items;
+  if (stats.error) return <p role="alert">Impossible de charger les visuels.</p>;
+  if (!stats.data || !gallery || !history) return <Loader />;
+  const items = gallery.items;
   return (
     <>
       <header>
@@ -81,22 +114,41 @@ function Home() {
             <a href="#galerie">La galerie</a>
             <a href="#comment">Comment ça marche</a>
             <a href="#proposer">Proposer un visuel</a>
+            {isAuthenticated ? (
+              <UserButton />
+            ) : (
+              <SignInButton mode="modal">
+                <button className="pill" type="button">
+                  Connexion
+                </button>
+              </SignInButton>
+            )}
           </nav>
         </div>
       </header>
       <main>
         <Hero items={wall.data ?? []} stats={stats.data} />
         <Game
-          progress={gallery.data}
+          key={userId ?? "public"}
+          login={
+            !isAuthenticated && (
+              <SignInButton mode="modal">
+                <button className="pill dark" type="button">
+                  Connecte-toi pour voter
+                </button>
+              </SignInButton>
+            )
+          }
+          progress={gallery}
           items={items}
-          mine={history.data}
+          mine={history}
           selected={selected}
           select={select}
-          save={(v) => vote({ ...v, device })}
+          save={(v) => vote(v)}
           withdraw={withdraw}
         />
         <Gallery
-          mine={history.data}
+          mine={history}
           pick={(id) => {
             select(id);
             document.getElementById("voter")?.scrollIntoView();
@@ -132,7 +184,7 @@ function Home() {
           <p className="signature">
             {signature}{" "}
             <a href="https://marvinl.com" target="_blank" rel="noreferrer">
-              MarvinL.com ↗
+              macojaune ↗
             </a>
           </p>
           <p className="logo t">

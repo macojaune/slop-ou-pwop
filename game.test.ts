@@ -40,14 +40,18 @@ async function setup() {
 }
 test("vote conditionnel, unicité et compteurs", async () => {
   const { t, visualId } = await setup();
-  const vote = { device, visualId, ai: "no", verdict: null } as const;
-  await expect(t.mutation(api.game.vote, { ...vote, verdict: "slop" })).rejects.toThrow();
-  await expect(t.mutation(api.game.vote, { ...vote, ai: "yes" })).rejects.toThrow();
-  await t.mutation(api.game.vote, vote);
-  await expect(t.mutation(api.game.vote, vote)).rejects.toThrow(/Déjà/);
-  await t.mutation(api.game.vote, {
+  const vote = { visualId, ai: "no", verdict: null } as const;
+  await expect(t.mutation(api.game.vote, vote)).rejects.toThrow(/Connexion/);
+  await expect(
+    t.withIdentity({ subject: "a" }).mutation(api.game.vote, { ...vote, verdict: "slop" }),
+  ).rejects.toThrow();
+  await expect(
+    t.withIdentity({ subject: "a" }).mutation(api.game.vote, { ...vote, ai: "yes" }),
+  ).rejects.toThrow();
+  await t.withIdentity({ subject: "a" }).mutation(api.game.vote, vote);
+  await expect(t.withIdentity({ subject: "a" }).mutation(api.game.vote, vote)).rejects.toThrow(/Déjà/);
+  await t.withIdentity({ subject: "b" }).mutation(api.game.vote, {
     ...vote,
-    device: crypto.randomUUID(),
     ai: "unsure",
     verdict: "slop",
   });
@@ -58,7 +62,9 @@ test("vote conditionnel, unicité et compteurs", async () => {
 test("modération privée et votes conservés", async () => {
   const { t, admin, visualId: id, publish } = await setup();
   const params = { id, status: "hidden" } as const;
-  await t.mutation(api.game.vote, { device, visualId: id, ai: "yes", verdict: "pwop" });
+  await t
+    .withIdentity({ subject: "a" })
+    .mutation(api.game.vote, { visualId: id, ai: "yes", verdict: "pwop" });
   await t.mutation(api.game.remove, {
     device,
     visualId: id,
@@ -113,7 +119,9 @@ test("fixtures désactivées par défaut et idempotentes", async () => {
     expect(rows).toHaveLength(16);
     expect(await t.query(api.game.stats)).toEqual({ visuals: 17, votes: 1600 });
     expect(rows.every((v) => v.total === 100 && v.pwop + v.slop === 100 - v.no)).toBe(true);
-    await t.mutation(api.game.vote, { device, visualId: rows[0]._id, ai: "no", verdict: null });
+    await t
+      .withIdentity({ subject: "a" })
+      .mutation(api.game.vote, { visualId: rows[0]._id, ai: "no", verdict: null });
     const purge = makeFunctionReference<"mutation">("fixtures:purge");
     expect(await t.mutation(purge, {})).toEqual({ visuals: 16, votes: 1 });
     expect(await t.query(api.game.stats)).toEqual({ visuals: 1, votes: 0 });

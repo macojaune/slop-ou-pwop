@@ -140,54 +140,78 @@ export const choices = query({
       occasion,
     })),
 });
+export async function account(ctx: Context) {
+  const identity = await ctx.auth.getUserIdentity();
+  if (!identity) throw new ConvexError("Connexion requise.");
+  const subject = identity.subject;
+  const existing = await ctx.db
+    .query("users")
+    .withIndex("subject", (q) => q.eq("subject", subject))
+    .unique();
+  if (existing) return existing;
+  const values = { subject, createdAt: Date.now(), newsletter: false, zikak: "disabled" };
+  return { ...values, _id: await ctx.db.insert("users", values) };
+}
+export const register = mutation({
+  args: {},
+  handler: async (ctx) => {
+    await account(ctx);
+  },
+});
+async function historyFor(ctx: ReadContext) {
+  const identity = await ctx.auth.getUserIdentity();
+  if (!identity) return [];
+  return ctx.db
+    .query("votes")
+    .withIndex("account", (q) => q.eq("subject", identity.subject))
+    .collect();
+}
 export const deck = query({
-  args: { device: v.string(), selected: filter },
-  handler: async (ctx, { device, selected }) => {
-    const key = await hash(device);
-    const history = await ctx.db
-      .query("votes")
-      .withIndex("device", (q) => q.eq("deviceId", key))
-      .collect();
+  args: { selected: filter },
+  handler: async (ctx, { selected }) => {
+    const history = await historyFor(ctx);
     const voted = new Set(history.map((v) => v.visualId));
     const rows = await published(ctx).collect();
     const next = rows.filter((r) => !voted.has(r._id));
+    const pos = Math.max(
+      0,
+      next.findIndex((r) => r._id === selected),
+    );
+    const upcoming = next.slice(pos, pos + 3).concat(next.slice(0, Math.max(0, 3 - next.length + pos)));
     const last = history.sort((a, b) => b._creationTime - a._creationTime)[0];
     return {
       remaining: next.length,
       done: rows.length - next.length,
       items: rows
-        .filter((r) => next.slice(0, 3).includes(r) || r._id === selected || r._id === last?.visualId)
+        .filter((r) => upcoming.includes(r) || r._id === selected || r._id === last?.visualId)
         .map(card),
     };
   },
 });
 export const mine = query({
-  args: { device: v.string() },
-  handler: async (ctx, { device }) => {
-    const key = await hash(device);
-    const rows = await ctx.db
-      .query("votes")
-      .withIndex("device", (q) => q.eq("deviceId", key))
-      .collect();
+  args: {},
+  handler: async (ctx) => {
+    const rows = await historyFor(ctx);
     return rows.map(({ visualId, ai, verdict }) => ({ visualId, ai, verdict }));
   },
 });
 export const vote = mutation({
-  args: { ...voteFields, device: v.string() },
-  handler: async (ctx, { device, ...data }) => {
+  args: voteFields,
+  handler: async (ctx, data) => {
+    const { subject } = await account(ctx);
     const { visualId, ai, verdict } = data;
     check((ai === "no") === (verdict === null));
     const row = await ctx.db.get(visualId);
     if (row?.status !== "published") throw new ConvexError("Visuel indisponible.");
-    const deviceId = await throttle(ctx, device, "vote");
+    if (!(await limits.limit(ctx, "vote", { key: subject })).ok) throw new ConvexError("Trop de votes.");
     if (
       await ctx.db
         .query("votes")
-        .withIndex("device", (q) => q.eq("deviceId", deviceId).eq("visualId", visualId))
+        .withIndex("account", (q) => q.eq("subject", subject).eq("visualId", visualId))
         .unique()
     )
       throw new ConvexError("Déjà voté.");
-    await ctx.db.insert("votes", { ...data, deviceId });
+    await ctx.db.insert("votes", { ...data, subject });
     const counts = row.counts ?? (await fromCounters(ctx, visualId));
     counts[ai]++;
     counts.total++;

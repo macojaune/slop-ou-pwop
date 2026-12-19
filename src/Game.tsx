@@ -109,6 +109,7 @@ function Result({ item, vote }: { item: Item; vote: Vote }) {
   );
 }
 type Props = {
+  login?: React.ReactNode;
   items: Item[];
   progress?: { done: number; remaining: number };
   mine: Vote[];
@@ -117,7 +118,7 @@ type Props = {
   save: (v: Vote) => Promise<unknown>;
   withdraw: (id: string) => void;
 };
-export function Game({ progress, items, mine, selected, select, save, withdraw }: Props) {
+export function Game({ login, progress, items, mine, selected, select, save, withdraw }: Props) {
   const voted = new Map(mine.map((v) => [v.visualId, v]));
   const queue = items.filter((v) => !voted.has(v._id));
   const [last, setLast] = useState<Vote>();
@@ -130,7 +131,7 @@ export function Game({ progress, items, mine, selected, select, save, withdraw }
   const previous = items.find((v) => v._id === last?.visualId);
   const ai = choice && choice.visualId === item?._id ? choice.ai : undefined;
   useEffect(() => {
-    if (item && !sending && selected !== item._id) select(item._id);
+    if (item && !sending && !selected) select(item._id);
   }, [item, selected, select, sending]);
   async function commit(v: Vote) {
     send(v);
@@ -202,41 +203,42 @@ export function Game({ progress, items, mine, selected, select, save, withdraw }
                 <Source item={item} /> · {item.type} · {item.territory} ·{" "}
                 {new Date(item.publishedAt).toLocaleDateString("fr-FR", { timeZone: "UTC" })}
               </p>
-              {ai ? (
-                <>
-                  <div className="choice">
-                    IA ? <strong>{labels[ai]}</strong>
-                    <button
-                      type="button"
-                      disabled={!!sending}
-                      onClick={() => {
-                        choose(undefined);
-                        setError("");
-                      }}
-                    >
-                      changer
-                    </button>
-                  </div>
-                  <p className="vq">
-                    <i>2/2</i>Pwòp ou slop ?
-                  </p>
-                  <div className="vrow">
-                    {button("pwop")}
-                    {button("slop")}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className="vq">
-                    <i>1/2</i>C'est de l'IA ?
-                  </p>
-                  <div className="vrow">
-                    {button("yes")}
-                    {button("no")}
-                  </div>
-                  {button("unsure")}
-                </>
-              )}
+              {login ||
+                (ai ? (
+                  <>
+                    <div className="choice">
+                      IA ? <strong>{labels[ai]}</strong>
+                      <button
+                        type="button"
+                        disabled={!!sending}
+                        onClick={() => {
+                          choose(undefined);
+                          setError("");
+                        }}
+                      >
+                        changer
+                      </button>
+                    </div>
+                    <p className="vq">
+                      <i>2/2</i>Pwòp ou slop ?
+                    </p>
+                    <div className="vrow">
+                      {button("pwop")}
+                      {button("slop")}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="vq">
+                      <i>1/2</i>C'est de l'IA ?
+                    </p>
+                    <div className="vrow">
+                      {button("yes")}
+                      {button("no")}
+                    </div>
+                    {button("unsure")}
+                  </>
+                ))}
               {error && <p role="alert">{error}</p>}
             </div>
             <div className="vfoot">
