@@ -29,6 +29,12 @@ Les deux variables VITE sont publiques. Les autres paramètres serveur restent c
    est réversible. La suppression est logique et définitive dans la galerie. Les votes
    et le fichier R2 restent conservés. Une URL R2 déjà connue reste accessible.
 
+## CLI d'administration
+
+`bun run slop --help`. La CLI couvre toutes les opérations de /admin via un jeton :
+voir [docs/CLI.md](docs/CLI.md). Toute nouvelle opération d'admin s'ajoute à la fois
+dans /admin et dans la CLI.
+
 ## Données fictives
 
 Seulement sur DEV, définir SEED_DEV_URL côté Convex avec l’URL exacte du déploiement
@@ -36,7 +42,8 @@ de développement. Exécuter `bun seed/run.mjs` depuis la racine avec CONVEX_DEP
 de forme dev:nom. Le script force la cible CLI dev et refuse les clés de déploiement.
 Il signe et envoie les 16 PNG via R2, puis ajoute les visuels absents et 100 votes
 agrégés fictifs par visuel. Une relance remplace les mêmes objets sans doubler les
-compteurs. Retirer SEED_DEV_URL après import. Aucun lien réel pour ces comptes fictifs.
+compteurs. Retirer SEED_DEV_URL après import. Pour retirer les fixtures, leurs votes et
+leurs compteurs : `bunx convex run fixtures:purge` avec la même garde SEED_DEV_URL. Aucun lien réel pour ces comptes fictifs.
 Pour régénérer les exports, lancer `bunx playwright install chromium --only-shell`
 puis `node seed/capture.mjs`.
 

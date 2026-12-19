@@ -10,5 +10,6 @@ sont des avis. Crédit et lien obligatoires pour les visuels réels. Retrait par
 Garder le ton et la palette Dusk de la référence, sans sélecteur. Clerk uniquement en
 modération, contrôle serveur obligatoire. Images sur R2. Seed réservé au DEV.
 
+Toute opération d'admin existe aussi dans la CLI `slop` (docs/CLI.md), jeton côté Convex.
 Utiliser Bun. Avant livraison, exécuter les contrôles du README, tester les refus admin
 et vérifier le jeu sur petit écran et la synchronisation entre deux navigateurs.

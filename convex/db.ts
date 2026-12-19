@@ -6,7 +6,9 @@ import {
   componentsGeneric,
   type DataModelFromSchemaDefinition,
   type GenericMutationCtx,
+  type GenericQueryCtx,
   internalMutationGeneric,
+  internalQueryGeneric,
   type MutationBuilder,
   mutationGeneric,
   type QueryBuilder,
@@ -16,10 +18,12 @@ import type schema from "./schema";
 
 type Model = DataModelFromSchemaDefinition<typeof schema>;
 export type Context = GenericMutationCtx<Model>;
+export type ReadContext = GenericQueryCtx<Model>;
 export type Visual = Model["visuals"]["document"];
 export const query: QueryBuilder<Model, "public"> = queryGeneric;
 export const mutation: MutationBuilder<Model, "public"> = mutationGeneric;
 export const internalMutation: MutationBuilder<Model, "internal"> = internalMutationGeneric;
+export const internalQuery: QueryBuilder<Model, "internal"> = internalQueryGeneric;
 const components = componentsGeneric() as unknown as { rateLimiter: Limit; shardedCounter: Counter };
 export const totals = new ShardedCounter<string>(components.shardedCounter, { defaultShards: 4 });
 export const limits = new RateLimiter(components.rateLimiter, {
