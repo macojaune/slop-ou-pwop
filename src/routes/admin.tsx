@@ -1,3 +1,4 @@
+import { frFR } from "@clerk/localizations";
 import { ClerkProvider, SignIn, UserButton, useAuth } from "@clerk/react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -21,10 +22,50 @@ function Admin() {
   const client = useConvex();
   const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
   return key ? (
-    <ClerkProvider publishableKey={key}>
+    <ClerkProvider publishableKey={key} localization={frFR}>
       <ConvexProviderWithClerk client={client} useAuth={useAuth}>
         <Unauthenticated>
-          <SignIn routing="hash" />
+          <main className="login">
+            <p className="logo t">
+              Slop <em>ou Pwòp</em>
+            </p>
+            <h1>Espace modération</h1>
+            <div className="box login-card">
+              <h2 className="t">Connexion</h2>
+              <SignIn
+                routing="hash"
+                appearance={{
+                  variables: {
+                    colorPrimary: "var(--sl)",
+                    colorPrimaryForeground: "var(--bg)",
+                    colorBackground: "var(--paper)",
+                    colorForeground: "var(--ink)",
+                    fontFamily: "var(--body)",
+                    borderRadius: "0px",
+                  },
+                  elements: {
+                    rootBox: { width: "100%" },
+                    cardBox: { width: "100%", boxShadow: "none" },
+                    card: { padding: 0, boxShadow: "none" },
+                    footer: { background: "transparent" },
+                    formFieldInput: { border: "3px solid var(--ink) !important", background: "white" },
+                    socialButtonsBlockButton: {
+                      border: "3px solid var(--ink) !important",
+                      background: "white",
+                    },
+                    formButtonPrimary: {
+                      background: "var(--sl) !important",
+                      color: "var(--bg)",
+                      fontFamily: "var(--disp)",
+                      border: "3px solid var(--ink) !important",
+                      boxShadow: "var(--sh-sm) !important",
+                    },
+                  },
+                }}
+              />
+            </div>
+            <a href="/">← Retour au site</a>
+          </main>
         </Unauthenticated>
         <Authenticated>
           <Queue />
