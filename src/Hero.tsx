@@ -1,3 +1,5 @@
+import { plural } from "./Game";
+
 const DT = 192,
   BY = [
     [0, 32, 8, 40, 2, 34, 10, 42],
@@ -114,7 +116,8 @@ export function Hero({ items, stats }: { items: Item[]; stats: { votes: number; 
       </section>
       <div className="hbar">
         <span aria-live="polite">
-          <b>{stats.visuals}</b> visuels · <b>{stats.votes}</b> votes · Guadeloupe × Martinique
+          <b>{stats.visuals}</b> {plural(stats.visuals, "visuel")} · <b>{stats.votes}</b>{" "}
+          {plural(stats.votes, "vote")} · Guadeloupe × Martinique
         </span>
         <button type="button" id="pause" onClick={() => pause(!paused)}>
           {paused ? "Reprendre" : "Ⅱ Pause"}

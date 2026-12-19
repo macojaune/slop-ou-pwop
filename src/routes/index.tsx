@@ -6,8 +6,10 @@ import { type FormEvent, useRef, useState } from "react";
 import { taxonomy } from "../../convex/schema";
 import { api, type Item, type Vote } from "../api";
 import { Explanation } from "../Explanation";
-import { Game, labels, percent, Source } from "../Game";
+import { Game, labels, percent, plural, Source } from "../Game";
 import { Hero, stripe } from "../Hero";
+
+const signature = "Slopé avec cœur par";
 
 const sorts = {
   total: "Les plus votés",
@@ -49,6 +51,10 @@ function Home() {
   const [selected, select] = useState<string>();
   const [target, setTarget] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
+  function withdraw(id = "") {
+    setTarget(id);
+    dialog.current?.showModal();
+  }
   if (stats.error || gallery.error || history.error)
     return <p role="alert">Impossible de charger les visuels.</p>;
   if (!stats.data || !gallery.data || !history.data) return <p>Chargement…</p>;
@@ -76,10 +82,7 @@ function Home() {
           selected={selected}
           select={select}
           save={(v) => vote({ ...v, device })}
-          withdraw={(id) => {
-            setTarget(id);
-            dialog.current?.showModal();
-          }}
+          withdraw={withdraw}
         />
         <Gallery
           items={items}
@@ -116,9 +119,27 @@ function Home() {
       </main>
       <footer>
         <div className="wrap">
-          Slop ou Pwòp{" "}
-          {items.some((v) => v.fixture) &&
-            "· Les visuels marqués « fictif », leurs comptes et leurs votes initiaux sont fictifs."}
+          <p className="signature">
+            {signature}{" "}
+            <a href="https://marvinl.com" target="_blank" rel="noreferrer">
+              MarvinL.com ↗
+            </a>
+          </p>
+          <p className="logo t">
+            Slop <em>ou Pwòp</em>
+          </p>
+          <div className="footer-links">
+            <a href="#voter">Voter</a>
+            <a href="#galerie">La galerie</a>
+            <a href="#proposer">Proposer un visuel</a>
+            <button type="button" onClick={() => withdraw()}>
+              Demander un retrait
+            </button>
+          </div>
+          <p className="ethics">
+            Chaque visuel est crédité et relié à sa publication. Les résultats sont l'avis des votants,
+            pas celui du site.
+          </p>
         </div>
       </footer>
     </>
@@ -162,6 +183,9 @@ function Request({ device, items, target }: { device: string; items?: Item[]; ta
           <label>
             Visuel
             <select name="id" defaultValue={target} required>
+              <option value="" disabled>
+                Choisir un visuel
+              </option>
               {items.map((v) => (
                 <option key={v._id} value={v._id}>
                   {v.businessName} · {v.occasion}
@@ -350,7 +374,7 @@ function Gallery({ items, mine, pick }: { items: Item[]; mine: Vote[]; pick: (id
                   </div>
                   <div className="cfoot">
                     <span>
-                      {percent(v, "yes")} % IA · {v.total} votes
+                      {percent(v, "yes")} % IA · {v.total} {plural(v.total, "vote")}
                     </span>
                     {vote ? (
                       <span className="voted">Toi : {labels[vote.verdict ?? vote.ai]}</span>

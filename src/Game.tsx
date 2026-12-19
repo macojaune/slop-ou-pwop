@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import type { Item, Vote } from "./api";
 
-const cutoff = Date.UTC(2022, 7, 1);
+export function plural(count: number, word: string) {
+  return count > 1 ? `${word}s` : word;
+}
 export const labels = { yes: "Oui", no: "Non", unsure: "Je sais pas", pwop: "Pwòp", slop: "Slop" };
 export function percent(item: Item, key: keyof typeof labels) {
   const n = key === "pwop" || key === "slop" ? item.pwop + item.slop : item.total;
@@ -16,69 +18,92 @@ export function Source({ item }: { item: Item }) {
     </a>
   );
 }
+const colors = {
+  pwop: "var(--pw)",
+  slop: "var(--sl)",
+  yes: "var(--ink)",
+  no: "var(--acc)",
+  unsure: "var(--ink)",
+};
+type Answer = keyof typeof labels;
+
+function Split({
+  item,
+  question,
+  choice,
+}: {
+  item: Item;
+  question: "ai" | "verdict";
+  choice: Answer | null;
+}) {
+  const keys: Answer[] = question === "ai" ? ["yes", "unsure", "no"] : ["pwop", "slop"];
+  const max = Math.max(...keys.map((k) => item[k]));
+  return (
+    <div className="distribution">
+      <h4>{question === "ai" ? "C'est de l'IA ?" : "Pwòp ou slop ?"}</h4>
+      {max === 0 ? (
+        <p>Aucun verdict</p>
+      ) : (
+        <>
+          <div className="split-labels">
+            {keys.map((k) => (
+              <span key={k}>
+                {k !== "unsure" && labels[k]}
+                {choice === k && <span className="you">toi</span>}
+              </span>
+            ))}
+          </div>
+          <div className="split" aria-hidden="true">
+            {keys.map(
+              (k) =>
+                item[k] > 0 && (
+                  <span
+                    key={k}
+                    className={k === "unsure" ? "hatch" : undefined}
+                    style={{ flex: item[k], backgroundColor: colors[k] }}
+                  />
+                ),
+            )}
+          </div>
+          <div className="split-values">
+            {keys.map((k) => (
+              <span
+                key={k}
+                className={item[k] === max ? "winner" : undefined}
+                style={{ color: item[k] === max ? colors[k] : undefined }}
+              >
+                {percent(item, k)} %{k === "unsure" && <small> sais pas</small>}
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Result({ item, vote }: { item: Item; vote: Vote }) {
   const key = vote.verdict ?? vote.ai;
   const p = percent(item, key);
-  function bar(k: keyof typeof labels) {
-    const value = percent(item, k);
-    const mine = vote.ai === k || vote.verdict === k;
-    return (
-      <div key={k} className={`bar ${mine ? "me" : ""}`}>
-        <span>
-          {k === "unsure" ? "Sais pas" : labels[k]}
-          {mine ? " · toi" : ""}
-        </span>
-        <span className="tr">
-          <i
-            style={{
-              width: `${value}%`,
-              background: k === "slop" ? "var(--sl)" : k === "pwop" ? "var(--pw)" : undefined,
-            }}
-          />
-        </span>
-        <span className="v">{value} %</span>
-      </div>
-    );
-  }
   return (
     <>
-      <div className="fx">
+      <p className="lt">
         <img src={item.image} alt="" />
+        Ton dernier vote · {item.businessName}
+      </p>
+      <p className="t agree">
+        {p >= 50 ? "Comme toi," : "Seuls"} <em>{p} %</em>
+        <br />
+        ont dit {labels[key]}
+        {p < 50 && " comme toi"}.
+      </p>
+      <div className="lcols">
+        <Split item={item} question="verdict" choice={vote.verdict} />
+        <Split item={item} question="ai" choice={vote.ai} />
       </div>
-      <div>
-        <p className="lt">Ton dernier vote · {item.businessName}</p>
-        <p className="agree">
-          {p >= 50 ? "Comme toi," : "Seuls"} <em>{p} %</em> ont dit {labels[key]}.
-        </p>
-        <details>
-          <summary>{bar(key)}</summary>
-        </details>
-        <div className="lcols">
-          <div>
-            <h4>Pwòp ou slop ?</h4>
-            {item.pwop + item.slop ? (
-              <>
-                {bar("pwop")}
-                {bar("slop")}
-              </>
-            ) : (
-              "Aucun verdict"
-            )}
-          </div>
-          <div>
-            <h4>C'est de l'IA ?</h4>
-            {bar("yes")}
-            {bar("no")}
-            {bar("unsure")}
-          </div>
-        </div>
-        {item.publishedAt < cutoff && (
-          <p className="fact">
-            Ce visuel date de {new Date(item.publishedAt).getUTCFullYear()} : pas d'IA générative
-            possible.
-          </p>
-        )}
-      </div>
+      <p className="note">
+        {item.total} {plural(item.total, "vote")}
+      </p>
     </>
   );
 }
@@ -121,7 +146,7 @@ export function Game({ items, mine, selected, select, save, withdraw }: Props) {
       send(undefined);
     }
   }
-  function answer(k: keyof typeof labels) {
+  function answer(k: Answer) {
     if (!item || sending) return;
     const visualId = item._id;
     if (k === "pwop" || k === "slop") {
@@ -129,50 +154,19 @@ export function Game({ items, mine, selected, select, save, withdraw }: Props) {
     } else if (k === "no") void commit({ visualId, ai: k, verdict: null });
     else choose({ visualId, ai: k });
   }
-  useEffect(() => {
-    function handle(e: KeyboardEvent) {
-      const rect = document.getElementById("voter")?.getBoundingClientRect();
-      if (
-        !rect ||
-        rect.top >= innerHeight ||
-        rect.bottom <= 0 ||
-        e.repeat ||
-        e.altKey ||
-        e.ctrlKey ||
-        e.metaKey ||
-        document.querySelector("dialog[open]") ||
-        (e.target instanceof Element && e.target.closest("input,textarea,select"))
-      )
-        return;
-      const keys: Record<string, keyof typeof labels> = {
-        "1": "yes",
-        "2": "no",
-        "3": "unsure",
-        ArrowLeft: "pwop",
-        ArrowRight: "slop",
-      };
-      if (keys[e.key]) {
-        e.preventDefault();
-        answer(keys[e.key]);
-      }
-    }
-    document.addEventListener("keydown", handle);
-    return () => document.removeEventListener("keydown", handle);
-  });
-  function button(k: keyof typeof labels) {
-    const second = k === "pwop" || k === "slop";
+  function button(k: Answer) {
     return (
       <button
         type="button"
-        className={`vbtn ${second ? (k === "pwop" ? "pw" : "sl") : ""}`}
-        aria-pressed={ai === k}
-        disabled={!!sending || (second && !ai)}
+        className={k === "unsure" ? "unsure" : `vbtn ${k}`}
+        disabled={!!sending}
         onClick={() => answer(k)}
       >
         {labels[k]}
       </button>
     );
   }
+  const done = items.length - queue.length;
   return (
     <section id="voter" className="vote">
       <div className="wrap">
@@ -181,7 +175,7 @@ export function Game({ items, mine, selected, select, save, withdraw }: Props) {
             À toi de <em>voter</em>
           </h2>
           <span className="vcount" aria-live="polite">
-            {items.length - queue.length} votes · {queue.length} à voter
+            {done} {plural(done, "voté")} · {queue.length} {plural(queue.length, "restant")}
           </span>
         </div>
         {item ? (
@@ -205,38 +199,62 @@ export function Game({ items, mine, selected, select, save, withdraw }: Props) {
                 <Source item={item} /> · {item.type} · {item.territory} ·{" "}
                 {new Date(item.publishedAt).toLocaleDateString("fr-FR", { timeZone: "UTC" })}
               </p>
-              <p className="vq">
-                <i>1</i>C'est de l'IA ?
-              </p>
-              <div className="vrow">
-                {button("yes")}
-                {button("no")}
-                {button("unsure")}
-              </div>
-              <p className="vq">
-                <i>2</i>Pwòp ou slop ?
-              </p>
-              <div className="vrow">
-                {button("pwop")}
-                {button("slop")}
-              </div>
-              <div className="vfoot">
-                <span className="keys">Clavier : 1 2 3 puis ← Pwòp → Slop</span>
-                <button
-                  type="button"
-                  disabled={!!sending}
-                  onClick={() => {
-                    choose(undefined);
-                    select(queue[(queue.indexOf(item) + 1) % queue.length]?._id);
-                  }}
-                >
-                  Passer →
-                </button>
-                <button type="button" className="retrait" onClick={() => withdraw(item._id)}>
-                  C'est ton visuel ? Demander le retrait
-                </button>
-              </div>
+              {ai ? (
+                <>
+                  <div className="choice">
+                    IA ? <strong>{labels[ai]}</strong>
+                    <button
+                      type="button"
+                      disabled={!!sending}
+                      onClick={() => {
+                        choose(undefined);
+                        setError("");
+                      }}
+                    >
+                      changer
+                    </button>
+                  </div>
+                  <p className="vq">
+                    <i>2/2</i>Pwòp ou slop ?
+                  </p>
+                  <div className="vrow">
+                    {button("pwop")}
+                    {button("slop")}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="vq">
+                    <i>1/2</i>C'est de l'IA ?
+                  </p>
+                  <div className="vrow">
+                    {button("yes")}
+                    {button("no")}
+                  </div>
+                  {button("unsure")}
+                </>
+              )}
               {error && <p role="alert">{error}</p>}
+            </div>
+            <div className="vfoot">
+              <button
+                type="button"
+                disabled={!!sending}
+                onClick={() => {
+                  choose(undefined);
+                  setError("");
+                  select(queue[(queue.indexOf(item) + 1) % queue.length]?._id);
+                }}
+              >
+                Passer →
+              </button>
+              <button
+                type="button"
+                aria-label="C'est ton visuel ? Demander le retrait"
+                onClick={() => withdraw(item._id)}
+              >
+                C'est ton visuel ?
+              </button>
             </div>
           </div>
         ) : (
@@ -247,11 +265,11 @@ export function Game({ items, mine, selected, select, save, withdraw }: Props) {
             </a>
           </p>
         )}
-        <div className={`last ${previous ? "" : "wait"}`} aria-live="polite">
-          {previous && last ? (
-            <Result item={previous} vote={last} />
-          ) : (
-            "Ton premier vote s'affichera ici, avec ce qu'en pense la foule."
+        <div aria-live="polite">
+          {previous && last && (
+            <div className="box last">
+              <Result item={previous} vote={last} />
+            </div>
           )}
         </div>
       </div>
