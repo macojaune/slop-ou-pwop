@@ -113,6 +113,11 @@ test("fixtures désactivées par défaut et idempotentes", async () => {
     expect(rows).toHaveLength(16);
     expect(await t.query(api.game.stats)).toEqual({ visuals: 17, votes: 1600 });
     expect(rows.every((v) => v.total === 100 && v.pwop + v.slop === 100 - v.no)).toBe(true);
+    await t.mutation(api.game.vote, { device, visualId: rows[0]._id, ai: "no", verdict: null });
+    const purge = makeFunctionReference<"mutation">("fixtures:purge");
+    expect(await t.mutation(purge, {})).toEqual({ visuals: 16, votes: 1 });
+    expect(await t.query(api.game.stats)).toEqual({ visuals: 1, votes: 0 });
+    expect((await t.query(api.game.gallery)).some((v) => v.fixture)).toBe(false);
   } finally {
     vi.unstubAllEnvs();
   }

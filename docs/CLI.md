@@ -1,0 +1,72 @@
+# CLI d'administration `slop`
+
+La CLI fait tout ce que l'espace /admin permet, sans passer par le site. Elle sert à Marvin
+et à ses agents. Elle appelle la route HTTP Convex `POST /admin`, protégée par un jeton.
+
+## Configuration
+
+Deux variables, dans l'environnement ou dans le `.env.local` du dossier d'où on lance
+la commande (Bun le charge tout seul) :
+
+```sh
+SLOP_API_URL=https://<deploiement>.convex.site   # DEV : voir VITE_CONVEX_SITE_URL
+SLOP_ADMIN_TOKEN=<jeton>
+```
+
+Le jeton ne quitte jamais la machine de l'utilisateur. Convex garde seulement son
+empreinte SHA-256 dans `ADMIN_API_TOKENS_SHA256` (plusieurs empreintes séparées par des
+virgules : un jeton par agent ou par machine, révocable séparément). Sans empreinte
+configurée, l'API reste fermée.
+
+Créer un jeton et l'autoriser :
+
+```sh
+TOKEN=$(openssl rand -hex 32)
+HASH=$(printf %s "$TOKEN" | shasum -a 256 | cut -d' ' -f1)
+bunx convex env set ADMIN_API_TOKENS_SHA256 "<empreintes existantes>,$HASH"
+```
+
+Pour révoquer, retirer l'empreinte de la liste. `createdBy` des visuels créés indique
+`cli:<8 premiers caractères de l'empreinte>`.
+
+## Commandes
+
+```sh
+bun run slop --help
+bun run slop whoami
+bun run slop taxonomy
+bun run slop queue
+bun run slop visuals --status published
+bun run slop status <visualId> hidden        # published | hidden | removed (définitif)
+bun run slop reject <submissionId>
+bun run slop close <requestId>
+```
+
+Toutes les sorties sont en JSON. Le code de sortie est non nul en cas d'erreur.
+
+## Publier un visuel trouvé sur Instagram ou Facebook
+
+1. Récupérer l'image d'origine du post (meilleure résolution, sans interface autour :
+   pas de flèches de carrousel ni de bandeau). PNG, JPEG ou WebP, 15 Mo max.
+2. Relever le nom du commerce, son compte (`@compte` ou domaine), le lien du post et sa
+   date de publication.
+3. Vérifier avec `--dry-run`, puis publier :
+
+```sh
+bun run slop add ./visuel.jpg \
+  --business "Nom du commerce" --handle "@compte" \
+  --source "https://www.instagram.com/p/XXXX/" --date 2026-12-10 \
+  --sector Resto --occasion Noël --territory Guadeloupe --type "Post Insta" \
+  --text "Texte principal du visuel" --dry-run
+```
+
+`<image>` peut aussi être une URL https directe vers l'image. La CLI refuse un second
+visuel avec le même lien source, sauf `--allow-same-source` (carrousel).
+
+Le site ne juge pas : pas de verdict, pas de commentaire dans `--text`, seulement ce qui
+est écrit sur le visuel. Chaque visuel est crédité et lié. Il est retiré sur demande.
+
+## Proposition du public
+
+`bun run slop publish <submissionId> <image> [mêmes options sans --source]` publie une
+proposition en attente. Son lien source est celui de la proposition.

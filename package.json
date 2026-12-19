@@ -7,7 +7,8 @@
     "build": "vite build",
     "check": "biome check .",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "slop": "bun cli/slop.ts"
   },
   "dependencies": {
     "@clerk/localizations": "^4.30.0",
@@ -41,5 +42,8 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
+  },
+  "bin": {
+    "slop": "cli/slop.ts"
   }
 }

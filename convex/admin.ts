@@ -1,18 +1,73 @@
 import { AwsClient } from "aws4fetch";
 import { type Auth, actionGeneric } from "convex/server";
-import { ConvexError, v } from "convex/values";
-import { mutation, query, totals } from "./db";
+import { ConvexError, type Infer, v } from "convex/values";
+import {
+  type Context,
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+  type ReadContext,
+  totals,
+} from "./db";
 import { metadata, status, taxonomy } from "./schema";
 
+// Chaque opération d'admin existe en deux portes : Clerk (site /admin) et jeton (CLI, via http.ts).
+// La logique est partagée ; seule l'identification change.
 async function requireAdmin(ctx: { auth: Auth }) {
   const user = await ctx.auth.getUserIdentity();
   if (user?.role !== "admin") throw new ConvexError("Accès refusé.");
   return user.subject;
 }
-export const queue = query({
-  args: {},
-  handler: async (ctx) => {
-    await requireAdmin(ctx);
+const fields = v.object(metadata);
+type Fields = Infer<typeof fields>;
+export const imageTypes = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" } as const;
+export type ImageExt = keyof typeof imageTypes;
+
+function validate(data: Fields) {
+  if (
+    !Object.entries(taxonomy).every(([k, list]) => list.includes(data[k as keyof typeof taxonomy])) ||
+    ![data.businessName, data.accountHandle].every((x) => x.trim() && x.length <= 60) ||
+    data.text.length > 2000 ||
+    !Number.isFinite(data.publishedAt) ||
+    data.publishedAt <= 0 ||
+    data.publishedAt > Date.now() ||
+    ![data.width, data.height].every((n) => Number.isInteger(n) && n > 0 && n <= 16000) ||
+    !/^images\/[a-f0-9-]{36}\.(png|jpg|webp)$/.test(data.imageKey)
+  )
+    throw new ConvexError("Publication invalide.");
+}
+function sourceOf(value: string) {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new ConvexError("Lien source invalide.");
+  }
+  if (value.length > 2048 || url.protocol !== "https:" || url.username || url.password)
+    throw new ConvexError("Lien source invalide.");
+  return value;
+}
+async function insertVisual(ctx: Context, data: Fields, sourceUrl: string, createdBy: string) {
+  validate(data);
+  const visualId = await ctx.db.insert("visuals", {
+    ...data,
+    sourceUrl: sourceOf(sourceUrl),
+    fixture: false,
+    createdBy,
+    status: "published",
+    publishedOnSiteAt: Date.now(),
+  });
+  await totals.inc(ctx, "visuals");
+  return visualId;
+}
+
+const submissionId = v.id("submissions");
+const requestId = v.id("removalRequests");
+const visualId = v.id("visuals");
+
+const ops = {
+  async queue(ctx: ReadContext) {
     return {
       submissions: await ctx.db
         .query("submissions")
@@ -25,29 +80,18 @@ export const queue = query({
       visuals: await ctx.db.query("visuals").collect(),
     };
   },
-});
-export const reject = mutation({
-  args: { id: v.id("submissions") },
-  handler: async (ctx, { id }) => {
-    await requireAdmin(ctx);
+  async reject(ctx: Context, id: Infer<typeof submissionId>) {
     if ((await ctx.db.get(id))?.status !== "pending") throw new ConvexError("Déjà traité.");
     await ctx.db.patch(id, { status: "rejected" });
   },
-});
-export const close = mutation({
-  args: { id: v.id("removalRequests") },
-  handler: async (ctx, { id }) => {
-    await requireAdmin(ctx);
+  async close(ctx: Context, id: Infer<typeof requestId>) {
+    if (!(await ctx.db.get(id))) throw new ConvexError("Demande introuvable.");
     await ctx.db.patch(id, { status: "closed" });
   },
-});
-export const moderate = mutation({
-  args: { id: v.id("visuals"), status },
-  handler: async (ctx, { id, status }) => {
-    await requireAdmin(ctx);
+  async moderate(ctx: Context, id: Infer<typeof visualId>, next: Infer<typeof status>) {
     const current = await ctx.db.get(id);
     if (!current || current.status === "removed") throw new ConvexError("Visuel supprimé.");
-    const delta = Number(status === "published") - Number(current.status === "published");
+    const delta = Number(next === "published") - Number(current.status === "published");
     if (delta) {
       const counts = await Promise.all(["yes", "no", "unsure"].map((k) => totals.count(ctx, id + k)));
       await totals.add(ctx, "visuals", delta);
@@ -56,40 +100,79 @@ export const moderate = mutation({
     }
     await ctx.db.patch(
       id,
-      status === "published" ? { status, publishedOnSiteAt: Date.now() } : { status },
+      next === "published" ? { status: next, publishedOnSiteAt: Date.now() } : { status: next },
     );
+  },
+  async publish(ctx: Context, id: Infer<typeof submissionId>, data: Fields, createdBy: string) {
+    const row = await ctx.db.get(id);
+    if (row?.status !== "pending") throw new ConvexError("Publication invalide.");
+    const visualId = await insertVisual(ctx, data, row.url, createdBy);
+    await ctx.db.patch(id, { visualId, status: "accepted" });
+    return visualId;
+  },
+};
+
+export const queue = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    return ops.queue(ctx);
+  },
+});
+export const reject = mutation({
+  args: { id: submissionId },
+  handler: async (ctx, { id }) => {
+    await requireAdmin(ctx);
+    await ops.reject(ctx, id);
+  },
+});
+export const close = mutation({
+  args: { id: requestId },
+  handler: async (ctx, { id }) => {
+    await requireAdmin(ctx);
+    await ops.close(ctx, id);
+  },
+});
+export const moderate = mutation({
+  args: { id: visualId, status },
+  handler: async (ctx, { id, status }) => {
+    await requireAdmin(ctx);
+    await ops.moderate(ctx, id, status);
   },
 });
 export const publish = mutation({
-  args: { id: v.id("submissions"), ...metadata },
+  args: { id: submissionId, ...metadata },
   handler: async (ctx, { id, ...data }) => {
     const createdBy = await requireAdmin(ctx);
-    const row = await ctx.db.get(id);
-    if (
-      row?.status !== "pending" ||
-      !Object.entries(taxonomy).every(([k, list]) => list.includes(data[k as keyof typeof taxonomy])) ||
-      ![data.businessName, data.accountHandle].every((x) => x.trim() && x.length <= 60) ||
-      data.text.length > 2000 ||
-      !Number.isFinite(data.publishedAt) ||
-      data.publishedAt <= 0 ||
-      data.publishedAt > Date.now() ||
-      ![data.width, data.height].every((n) => Number.isInteger(n) && n > 0 && n <= 16000) ||
-      !/^images\/[a-f0-9-]{36}\.png$/.test(data.imageKey)
-    )
-      throw new ConvexError("Publication invalide.");
-    const visualId = await ctx.db.insert("visuals", {
-      ...data,
-      sourceUrl: row.url,
-      fixture: false,
-      createdBy,
-      status: "published",
-      publishedOnSiteAt: Date.now(),
-    });
-    await totals.inc(ctx, "visuals");
-    await ctx.db.patch(id, { visualId, status: "accepted" });
+    await ops.publish(ctx, id, data, createdBy);
   },
 });
-export async function signed(imageKey: string) {
+
+// Porte jeton : appelée uniquement par http.ts après vérification du jeton.
+const actor = v.string();
+export const queueAs = internalQuery({ args: { actor }, handler: (ctx) => ops.queue(ctx) });
+export const rejectAs = internalMutation({
+  args: { actor, id: submissionId },
+  handler: (ctx, { id }) => ops.reject(ctx, id),
+});
+export const closeAs = internalMutation({
+  args: { actor, id: requestId },
+  handler: (ctx, { id }) => ops.close(ctx, id),
+});
+export const moderateAs = internalMutation({
+  args: { actor, id: visualId, status },
+  handler: (ctx, { id, status }) => ops.moderate(ctx, id, status),
+});
+export const publishAs = internalMutation({
+  args: { actor, id: submissionId, ...metadata },
+  handler: (ctx, { actor, id, ...data }) => ops.publish(ctx, id, data, actor),
+});
+export const createAs = internalMutation({
+  args: { actor, sourceUrl: v.string(), ...metadata },
+  handler: (ctx, { actor, sourceUrl, ...data }) => insertVisual(ctx, data, sourceUrl, actor),
+});
+
+export async function signed(imageKey: string, contentType: string = imageTypes.png) {
   const { R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PUBLIC_URL } =
     process.env;
   if (!R2_ACCOUNT_ID || !R2_BUCKET || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_PUBLIC_URL)
@@ -110,16 +193,20 @@ export async function signed(imageKey: string) {
       "?X-Amz-Expires=300",
     {
       method: "PUT",
-      headers: { "Content-Type": "image/png" },
+      headers: { "Content-Type": contentType },
       aws: { signQuery: true, allHeaders: true },
     },
   );
-  return { imageKey, url: request.url };
+  return { imageKey, url: request.url, contentType, publicUrl: `${R2_PUBLIC_URL}/${imageKey}` };
+}
+export function newImage(ext: ImageExt = "png") {
+  if (!(ext in imageTypes)) throw new ConvexError("Format d'image refusé.");
+  return signed(`images/${crypto.randomUUID()}.${ext}`, imageTypes[ext]);
 }
 export const upload = actionGeneric({
   args: {},
   handler: async (ctx) => {
     await requireAdmin(ctx);
-    return signed(`images/${crypto.randomUUID()}.png`);
+    return newImage("png");
   },
 });

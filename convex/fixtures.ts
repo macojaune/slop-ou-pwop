@@ -55,3 +55,29 @@ export const insert = internalMutation({
       if (n) await totals.add(ctx, id + name, n);
   },
 });
+
+// Retire les 16 visuels fictifs, leurs votes et leurs compteurs (DEV, même garde que le seed).
+export const purge = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    key(0);
+    const rows = (await ctx.db.query("visuals").collect()).filter((row) => row.fixture);
+    const ids = new Set(rows.map((row) => row._id));
+    const votes = (await ctx.db.query("votes").collect()).filter((vote) => ids.has(vote.visualId));
+    for (const vote of votes) await ctx.db.delete(vote._id);
+    for (const row of rows) {
+      const counts = await Promise.all(
+        ["yes", "no", "unsure"].map((k) => totals.count(ctx, row._id + k)),
+      );
+      const n = counts.reduce((sum, n) => sum + n, 0);
+      if (row.status === "published") {
+        await totals.add(ctx, "visuals", -1);
+        if (n) await totals.add(ctx, "votes", -n);
+      }
+      for (const name of ["yes", "no", "unsure", "pwop", "slop"])
+        await totals.reset(ctx, row._id + name);
+      await ctx.db.delete(row._id);
+    }
+    return { visuals: rows.length, votes: votes.length };
+  },
+});
