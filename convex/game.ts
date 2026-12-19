@@ -1,4 +1,6 @@
+import { actionGeneric, anyApi } from "convex/server";
 import { ConvexError, v } from "convex/values";
+import { imageInfo } from "../cli/image";
 import {
   type Context,
   internalMutation,
@@ -227,23 +229,63 @@ function urlOf(value: string) {
   check(value.length <= 2048 && url.protocol === "https:" && !url.username && !url.password);
   return url;
 }
+function validatePost(url: string, note: string) {
+  check(note.length <= 500);
+  if (!url) return;
+  const { hostname, pathname } = urlOf(url);
+  check(
+    note.length <= 500 &&
+      (/^(www\.)?instagram\.com$/.test(hostname)
+        ? /^\/(p|reel|tv)\/[\w-]+/.test(pathname)
+        : /^(www\.|m\.)?facebook\.com$/.test(hostname) &&
+          /\/(posts|share|reel|videos|photos)\/[^/]+|^\/(photo|story|permalink)\.php/.test(pathname)),
+  );
+}
+const proposal = { url: v.string(), note: v.string() };
 export const propose = mutation({
-  args: { device: v.string(), url: v.string(), note: v.string() },
-  handler: async (ctx, { device, url, note }) => {
-    const { hostname, pathname } = urlOf(url);
-    check(
-      note.length <= 500 &&
-        (/^(www\.)?instagram\.com$/.test(hostname)
-          ? /^\/(p|reel|tv)\/[\w-]+/.test(pathname)
-          : /^(www\.|m\.)?facebook\.com$/.test(hostname) &&
-            /\/(posts|share|reel|videos|photos)\/[^/]+|^\/(photo|story|permalink)\.php/.test(pathname)),
+  args: proposal,
+  handler: async (ctx, { url, note }) => {
+    const { subject } = await account(ctx);
+    check(url);
+    validatePost(url, note);
+    if (!(await limits.limit(ctx, "form", { key: subject })).ok)
+      throw new ConvexError("Trop de propositions.");
+    await ctx.db.insert("submissions", { subject, note, url, status: "pending" });
+  },
+});
+export const reserveImage = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const { subject } = await account(ctx);
+    if (!(await limits.limit(ctx, "image", { key: subject })).ok)
+      throw new ConvexError("Trop de propositions.");
+    return subject;
+  },
+});
+export const saveImage = internalMutation({
+  args: { ...proposal, storageId: v.id("_storage"), subject: v.string() },
+  handler: async (ctx, data) => {
+    await ctx.db.insert("submissions", { ...data, status: "pending" });
+  },
+});
+export const proposeImage = actionGeneric({
+  args: { ...proposal, image: v.bytes() },
+  handler: async (ctx, { image, ...data }) => {
+    if (!(await ctx.auth.getUserIdentity())) throw new ConvexError("Connexion requise.");
+    validatePost(data.url, data.note);
+    check(image.byteLength <= 15 * 1024 * 1024);
+    const { width, height, ext } = imageInfo(new Uint8Array(image));
+    check(width > 0 && height > 0 && width <= 1800 && height <= 1800);
+    const subject = await ctx.runMutation(anyApi.game.reserveImage, {});
+    const storageId = await ctx.storage.store(
+      new Blob([image], { type: ext === "jpg" ? "image/jpeg" : "image/" + ext }),
     );
-    await ctx.db.insert("submissions", {
-      deviceId: await throttle(ctx, device, "form"),
-      note,
-      url,
-      status: "pending",
-    });
+    try {
+      await ctx.runMutation(anyApi.game.saveImage, { ...data, subject, storageId });
+    } catch (e) {
+      await ctx.storage.delete(storageId);
+      throw e;
+    }
   },
 });
 export const remove = mutation({

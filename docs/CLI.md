@@ -71,3 +71,9 @@ est écrit sur le visuel. Chaque visuel est crédité et lié. Il est retiré su
 
 `bun run slop publish <submissionId> <image> [mêmes options sans --source]` publie une
 proposition en attente. Son lien source est celui de la proposition.
+
+Pour une proposition avec image, omettre le fichier pour reprendre le fichier privé.
+La CLI le lit via POST /admin (opération `preview`, réponse binaire authentifiée).
+Fournir `--source https://…` si le lien manque ou doit être corrigé. Le crédit reste obligatoire.
+Le fichier privé est supprimé à la publication ou au rejet. `--dry-run` fonctionne aussi
+avec reject, close et status.

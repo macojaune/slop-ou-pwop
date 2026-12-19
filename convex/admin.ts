@@ -1,5 +1,5 @@
 import { AwsClient } from "aws4fetch";
-import { type Auth, actionGeneric } from "convex/server";
+import { type Auth, actionGeneric, anyApi } from "convex/server";
 import { ConvexError, type Infer, v } from "convex/values";
 import {
   type Context,
@@ -15,7 +15,7 @@ import { metadata, status, taxonomy } from "./schema";
 
 // Chaque opération d'admin existe en deux portes : Clerk (site /admin) et jeton (CLI, via http.ts).
 // La logique est partagée ; seule l'identification change.
-async function requireAdmin(ctx: { auth: Auth }) {
+export async function requireAdmin(ctx: { auth: Auth }) {
   const user = await ctx.auth.getUserIdentity();
   if (user?.role !== "admin") throw new ConvexError("Accès refusé.");
   return user.subject;
@@ -83,8 +83,10 @@ const ops = {
     };
   },
   async reject(ctx: Context, id: Infer<typeof submissionId>) {
-    if ((await ctx.db.get(id))?.status !== "pending") throw new ConvexError("Déjà traité.");
-    await ctx.db.patch(id, { status: "rejected" });
+    const row = await ctx.db.get(id);
+    if (row?.status !== "pending") throw new ConvexError("Déjà traité.");
+    if (row.storageId) await ctx.storage.delete(row.storageId);
+    await ctx.db.patch(id, { status: "rejected", storageId: undefined });
   },
   async close(ctx: Context, id: Infer<typeof requestId>) {
     if (!(await ctx.db.get(id))) throw new ConvexError("Demande introuvable.");
@@ -105,11 +107,18 @@ const ops = {
       next === "published" ? { status: next, publishedOnSiteAt: Date.now() } : { status: next },
     );
   },
-  async publish(ctx: Context, id: Infer<typeof submissionId>, data: Fields, createdBy: string) {
+  async publish(
+    ctx: Context,
+    id: Infer<typeof submissionId>,
+    data: Fields,
+    createdBy: string,
+    sourceUrl?: string,
+  ) {
     const row = await ctx.db.get(id);
     if (row?.status !== "pending") throw new ConvexError("Publication invalide.");
-    const visualId = await insertVisual(ctx, data, row.url, createdBy);
-    await ctx.db.patch(id, { visualId, status: "accepted" });
+    const visualId = await insertVisual(ctx, data, sourceUrl || row.url, createdBy);
+    if (row.storageId) await ctx.storage.delete(row.storageId);
+    await ctx.db.patch(id, { visualId, status: "accepted", storageId: undefined });
     return visualId;
   },
 };
@@ -143,10 +152,10 @@ export const moderate = mutation({
   },
 });
 export const publish = mutation({
-  args: { id: submissionId, ...metadata },
-  handler: async (ctx, { id, ...data }) => {
+  args: { id: submissionId, sourceUrl: v.optional(v.string()), ...metadata },
+  handler: async (ctx, { id, sourceUrl, ...data }) => {
     const createdBy = await requireAdmin(ctx);
-    await ops.publish(ctx, id, data, createdBy);
+    await ops.publish(ctx, id, data, createdBy, sourceUrl);
   },
 });
 
@@ -166,8 +175,8 @@ export const moderateAs = internalMutation({
   handler: (ctx, { id, status }) => ops.moderate(ctx, id, status),
 });
 export const publishAs = internalMutation({
-  args: { actor, id: submissionId, ...metadata },
-  handler: (ctx, { actor, id, ...data }) => ops.publish(ctx, id, data, actor),
+  args: { actor, id: submissionId, sourceUrl: v.optional(v.string()), ...metadata },
+  handler: (ctx, { actor, id, sourceUrl, ...data }) => ops.publish(ctx, id, data, actor, sourceUrl),
 });
 export const createAs = internalMutation({
   args: { actor, sourceUrl: v.string(), ...metadata },
@@ -210,5 +219,23 @@ export const upload = actionGeneric({
   handler: async (ctx) => {
     await requireAdmin(ctx);
     return newImage("png");
+  },
+});
+
+export const privateId = internalQuery({
+  args: { id: submissionId },
+  handler: async (ctx, { id }) => {
+    const row = await ctx.db.get(id);
+    if (row?.status !== "pending" || !row.storageId) throw new ConvexError("Image indisponible.");
+    return row.storageId;
+  },
+});
+export const preview = actionGeneric({
+  args: { id: submissionId },
+  handler: async (ctx, { id }): Promise<ArrayBuffer> => {
+    await requireAdmin(ctx);
+    const file = await ctx.storage.get(await ctx.runQuery(anyApi.admin.privateId, { id }));
+    if (!file) throw new ConvexError("Image indisponible.");
+    return file.arrayBuffer();
   },
 });

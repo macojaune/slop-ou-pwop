@@ -7,7 +7,7 @@ import schema from "./convex/schema";
 import { api } from "./src/api";
 
 const device = crypto.randomUUID();
-const submission = { device, url: "https://instagram.com/p/abc", note: "" };
+const submission = { url: "https://instagram.com/p/abc", note: "" };
 async function setup() {
   const t = convexTest(schema, {
     ...import.meta.glob("./convex/**/*.ts"),
@@ -16,7 +16,7 @@ async function setup() {
   counter.register(t);
   limiter.register(t);
   const admin = t.withIdentity({ subject: "admin", role: "admin" });
-  await t.mutation(api.game.propose, submission);
+  await t.withIdentity({ subject: "visitor" }).mutation(api.game.propose, submission);
   const {
     submissions: [{ _id: id }],
   } = await admin.query(api.admin.queue);
@@ -91,13 +91,18 @@ test("modération privée et votes conservés", async () => {
   expect(await t.query(api.game.gallery)).toMatchObject([{ pwop: 1 }]);
 });
 
-test("propositions filtrées et limitées par appareil", async () => {
+test("propositions filtrées et limitées par compte", async () => {
   const { t, admin } = await setup();
   await expect(
-    t.mutation(api.game.propose, { ...submission, url: "https://instagram.com.example.org/p/abc" }),
+    t
+      .withIdentity({ subject: "visitor" })
+      .mutation(api.game.propose, { ...submission, url: "https://instagram.com.example.org/p/abc" }),
   ).rejects.toThrow();
-  for (let n = 0; n < 2; n++) await t.mutation(api.game.propose, submission);
-  await expect(t.mutation(api.game.propose, submission)).rejects.toThrow(/Trop/);
+  for (let n = 0; n < 2; n++)
+    await t.withIdentity({ subject: "visitor" }).mutation(api.game.propose, submission);
+  await expect(
+    t.withIdentity({ subject: "visitor" }).mutation(api.game.propose, submission),
+  ).rejects.toThrow(/Trop/);
   const { submissions } = await admin.query(api.admin.queue);
   await admin.mutation(api.admin.reject, { id: submissions[0]._id });
   expect((await admin.query(api.admin.queue)).submissions).toHaveLength(1);
@@ -149,4 +154,30 @@ test("pagination, recherche, facettes et migration rejouable", async () => {
     [true, 0],
   ] as const)
     expect((await t.mutation(api.game.backfill, { dryRun })).changed).toBe(changed);
+});
+
+test("images privées, refus anonyme et suppression après rejet", async () => {
+  const { t, admin } = await setup();
+  const user = t.withIdentity({ subject: "visitor" });
+  await expect(t.mutation(api.game.propose, submission)).rejects.toThrow();
+  const image = new Uint8Array(
+    await (await import("node:fs/promises")).readFile(
+      "seed/flyers/" +
+        (await import("node:fs")).readdirSync("seed/flyers").find((s) => s.endsWith(".png")),
+    ),
+  ).buffer;
+  const data = { url: "", note: "", image };
+  await expect(t.action(api.game.proposeImage, data)).rejects.toThrow();
+  await user.action(api.game.proposeImage, data);
+  const row = (await admin.query(api.admin.queue)).submissions.find((r) => r.storageId);
+  if (!row?.storageId) throw Error();
+  const args = { id: row._id };
+  await expect(user.action(api.admin.preview, args)).rejects.toThrow();
+  await expect(
+    admin.mutation(api.admin.publish, { ...(await setup()).publish, ...args }),
+  ).rejects.toThrow();
+  await admin.mutation(api.admin.reject, args);
+  expect(
+    await t.run((ctx) => ctx.storage.get(row.storageId as NonNullable<typeof row.storageId>)),
+  ).toBeNull();
 });
