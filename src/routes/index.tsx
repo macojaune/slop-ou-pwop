@@ -12,6 +12,7 @@ import { Explanation } from "../Explanation";
 import { Loader } from "../Fallback";
 import { Game, labels, percent, plural, Source } from "../Game";
 import { Hero, stripe } from "../Hero";
+import { Proposal } from "../Images";
 import { Pagination } from "../Pagination";
 import { Zoomable } from "../Zoom";
 
@@ -163,11 +164,19 @@ function Site() {
                   Tu as vu <em>passer un flyer ?</em>
                 </h2>
                 <p className="lead">
-                  Colle le lien du post Instagram ou Facebook. On l'ajoute à la galerie avec le crédit de
-                  son auteur.
+                  Envoie une image, le lien du post Instagram ou Facebook, ou les deux. On l'ajoute à la
+                  galerie avec le crédit de son auteur.
                 </p>
               </div>
-              <Request device={device} />
+              {isAuthenticated ? (
+                <Proposal />
+              ) : (
+                <SignInButton mode="modal">
+                  <button type="button" className="pill dark">
+                    Connecte-toi pour proposer
+                  </button>
+                </SignInButton>
+              )}
             </div>
           </div>
         </section>
@@ -213,10 +222,9 @@ function Request({
   target,
 }: {
   device: string;
-  items?: Pick<Item, "_id" | "businessName" | "occasion">[];
+  items: Pick<Item, "_id" | "businessName" | "occasion">[];
   target?: string;
 }) {
-  const propose = useMutation(api.game.propose);
   const remove = useMutation(api.game.remove);
   const [message, set] = useState("");
   const [busy, lock] = useState(false);
@@ -227,17 +235,16 @@ function Request({
     const field = (k: string) => String(data.get(k) ?? "").trim();
     lock(true);
     try {
-      if (items) {
-        const visualId = items.find((v) => v._id === field("id"))?._id;
-        if (!visualId) throw Error();
-        await remove({
-          device,
-          visualId,
-          contact: field("contact"),
-          reason: field("reason"),
-          proofUrl: field("proof"),
-        });
-      } else await propose({ device, url: field("url"), note: field("note") });
+      const visualId = items.find((v) => v._id === field("id"))?._id;
+      if (!visualId) throw Error();
+      await remove({
+        device,
+        visualId,
+        contact: field("contact"),
+        reason: field("reason"),
+        proofUrl: field("proof"),
+      });
+
       form.reset();
       set("Merci, demande envoyée en modération.");
     } catch {
@@ -248,53 +255,35 @@ function Request({
   }
   return (
     <form onSubmit={submit}>
-      {items ? (
-        <>
-          <label>
-            Visuel
-            <select name="id" defaultValue={target} required>
-              <option value="" disabled>
-                Choisir un visuel
+      <>
+        <label>
+          Visuel
+          <select name="id" defaultValue={target} required>
+            <option value="" disabled>
+              Choisir un visuel
+            </option>
+            {items.map((v) => (
+              <option key={v._id} value={v._id}>
+                {v.businessName} · {v.occasion}
               </option>
-              {items.map((v) => (
-                <option key={v._id} value={v._id}>
-                  {v.businessName} · {v.occasion}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Lien de preuve (compte ou post)
-            <input type="url" name="proof" required />
-          </label>
-          <label>
-            Moyen de recontact
-            <input name="contact" required />
-          </label>
-          <label>
-            Motif
-            <textarea name="reason" required />
-          </label>
-        </>
-      ) : (
-        <>
-          <input
-            type="url"
-            name="url"
-            required
-            placeholder="https://instagram.com/p/…"
-            aria-label="Lien du post"
-          />
-          <textarea
-            name="note"
-            maxLength={500}
-            aria-label="Note facultative"
-            placeholder="Note facultative"
-          />
-        </>
-      )}
+            ))}
+          </select>
+        </label>
+        <label>
+          Lien de preuve (compte ou post)
+          <input type="url" name="proof" required />
+        </label>
+        <label>
+          Moyen de recontact
+          <input name="contact" required />
+        </label>
+        <label>
+          Motif
+          <textarea name="reason" required />
+        </label>
+      </>
       <button type="submit" className="pill primary" disabled={busy}>
-        {items ? "Demander le retrait" : "Proposer ce visuel"}
+        Demander le retrait
       </button>
       <span role="status">{message}</span>
     </form>

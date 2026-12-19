@@ -17,7 +17,7 @@ Commandes :
   queue                          propositions et demandes de retrait en attente
   visuals [--status <s>]         liste les visuels (published | hidden | removed)
   add <image> [options]          envoie l'image (fichier ou URL https) et publie le visuel
-  publish <submissionId> <image> [options]
+  publish <submissionId> [image] [options]
                                  publie une proposition en attente (lien source = la proposition)
   reject <submissionId>          refuse une proposition
   close <requestId>              clôt une demande de retrait
@@ -56,6 +56,7 @@ async function call<T>(op: string, args: Record<string, unknown> = {}): Promise<
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ op, args }),
   });
+  if (op === "preview" && response.ok) return (await response.arrayBuffer()) as T;
   const body = (await response.json().catch(() => ({}))) as T & { error?: string };
   if (!response.ok) fail(body.error ?? `HTTP ${response.status}`);
   return body;
@@ -162,16 +163,23 @@ switch (values.help ? "help" : command) {
     const isAdd = command === "add";
     const [first, second] = rest;
     const source = isAdd ? first : second;
-    if (!source || (!isAdd && !first))
-      fail(`usage : slop ${isAdd ? "add <image>" : "publish <submissionId> <image>"} …`);
+    if (!first) fail(`usage : slop ${isAdd ? "add <image>" : "publish <submissionId> [image]"} …`);
     const data = metadataFrom(values);
     let sourceUrl = "";
     if (isAdd) {
       sourceUrl = typeof values.source === "string" ? values.source : fail("--source est obligatoire.");
       if (!/^https:\/\//.test(sourceUrl)) fail("--source doit être une URL https.");
     }
-    const image = await readImage(source);
-    const { visuals } = await call<Queue>("queue");
+    const { visuals, submissions } = await call<Queue>("queue");
+    if (!isAdd) {
+      const row = submissions.find((r) => r._id === first);
+      if (!row) fail("Proposition introuvable.");
+      sourceUrl = values.source || row.url;
+      if (!/^https:\/\//.test(sourceUrl)) fail("Lien source obligatoire.");
+    }
+    const bytes = source ? null : new Uint8Array(await call<ArrayBuffer>("preview", { id: first }));
+    const image = bytes ? { bytes, ...imageInfo(bytes) } : await readImage(source as string);
+
     if (isAdd && !values["allow-same-source"]) {
       const twin = visuals.find((row) => row.status !== "removed" && row.sourceUrl === sourceUrl);
       if (twin)
@@ -194,20 +202,22 @@ switch (values.help ? "help" : command) {
     const payload = { ...data, imageKey: signed.imageKey, width: image.width, height: image.height };
     const { id } = isAdd
       ? await call<{ id: string }>("create", { ...payload, sourceUrl })
-      : await call<{ id: string }>("publish", { ...payload, id: first });
+      : await call<{ id: string }>("publish", { ...payload, sourceUrl, id: first });
     print({ id, image: signed.publicUrl, ...preview });
     break;
   }
   case "reject":
   case "close":
     if (!rest[0]) fail(`usage : slop ${command} <id>`);
-    print(await call(command, { id: rest[0] }));
+    print(
+      values["dry-run"] ? { dryRun: true, command, id: rest[0] } : await call(command, { id: rest[0] }),
+    );
     break;
   case "status": {
     const [id, status] = rest;
     if (!id || !["published", "hidden", "removed"].includes(status ?? ""))
       fail("usage : slop status <visualId> <published|hidden|removed>");
-    print(await call("moderate", { id, status }));
+    print(values["dry-run"] ? { dryRun: true, id, status } : await call("moderate", { id, status }));
     break;
   }
   case "help":

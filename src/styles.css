@@ -1508,3 +1508,29 @@ dialog select,
   text-align: center;
   font-weight: 700;
 }
+.upload-area {
+  border: 3px dashed var(--ink);
+  background: white;
+  padding: 16px;
+  text-align: center;
+  min-width: 0;
+}
+.upload-area label {
+  display: grid;
+  gap: 8px;
+  font-weight: 800;
+}
+.upload-area img {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  max-height: 340px;
+  object-fit: contain;
+}
+.upload-area input {
+  max-width: 100%;
+  min-width: 0;
+}
+.propose > * {
+  min-width: 0;
+}

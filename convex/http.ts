@@ -48,6 +48,14 @@ http.route({
           return json({ actor });
         case "queue":
           return json(await ctx.runQuery(admin.queueAs, { actor }));
+        case "preview": {
+          const file = await ctx.storage.get(await ctx.runQuery(admin.privateId, { id: body.args?.id }));
+          return file
+            ? new Response(file, {
+                headers: { "Cache-Control": "no-store", "Content-Type": "application/octet-stream" },
+              })
+            : json({ error: "Image absente" }, 404);
+        }
         case "upload":
           return json(await newImage(((body.args?.ext as string) ?? "png") as ImageExt));
         case "create":

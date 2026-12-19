@@ -68,7 +68,9 @@ export default defineSchema({
   submissions: defineTable({
     url: v.string(),
     note: v.string(),
-    deviceId: v.string(),
+    deviceId: v.optional(v.string()),
+    subject: v.optional(v.string()),
+    storageId: v.optional(v.id("_storage")),
     status: v.union(v.literal("pending"), v.literal("accepted"), v.literal("rejected")),
     visualId: v.optional(v.id("visuals")),
   }).index("status", ["status"]),

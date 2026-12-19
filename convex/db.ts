@@ -28,5 +28,6 @@ const components = componentsGeneric() as unknown as { rateLimiter: Limit; shard
 export const totals = new ShardedCounter<string>(components.shardedCounter, { defaultShards: 4 });
 export const limits = new RateLimiter(components.rateLimiter, {
   vote: { kind: "token bucket", rate: 40, period: MINUTE, capacity: 15 },
+  image: { kind: "token bucket", rate: 10, period: MINUTE * 60, capacity: 10 },
   form: { kind: "token bucket", rate: 3, period: MINUTE * 60, capacity: 3 },
 });

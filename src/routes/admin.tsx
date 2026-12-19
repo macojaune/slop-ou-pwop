@@ -1,3 +1,38 @@
+import type { FunctionReturnType } from "convex/server";
+import { useEffect } from "react";
+import { Images, resize } from "../Images";
+
+type Submission = FunctionReturnType<typeof api.admin.queue>["submissions"][number];
+function PrivateImage({ row, images }: { row: Submission; images: Map<string, Blob> }) {
+  const preview = useAction(api.admin.preview);
+  const [files, set] = useState<Blob[]>([]);
+  useEffect(() => {
+    if (files[0]) images.set(row._id, files[0]);
+    return () => {
+      images.delete(row._id);
+    };
+  }, [files, row._id, images]);
+  const [error, warn] = useState("");
+  useEffect(() => {
+    let active = true;
+    if (row.storageId)
+      void preview({ id: row._id })
+        .then((bytes) => {
+          if (active) set([new Blob([bytes])]);
+        })
+        .catch(() => warn("Image indisponible."));
+    return () => {
+      active = false;
+    };
+  }, [preview, row._id, row.storageId]);
+  return (
+    <>
+      <Images files={files} set={set} />
+      <span role="alert">{error}</span>
+    </>
+  );
+}
+
 import { frFR } from "@clerk/localizations";
 import { ClerkProvider, SignIn, UserButton, useAuth } from "@clerk/react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -78,6 +113,7 @@ function Admin() {
   );
 }
 function Queue() {
+  const [images] = useState(() => new Map<string, Blob>());
   const rows = useQuery(api.admin.queue);
   const upload = useAction(api.admin.upload);
   const publish = useMutation(api.admin.publish);
@@ -108,22 +144,13 @@ function Queue() {
       {rows.submissions.map((row) => {
         function submit(e: FormEvent<HTMLFormElement>) {
           e.preventDefault();
-          const form = new FormData(e.currentTarget);
+          const element = e.currentTarget;
+          const form = new FormData(element);
           const get = (k: string) => String(form.get(k)).trim();
           void run(async () => {
-            const file = form.get("image");
-            if (!(file instanceof File) || file.size > 10 * 1024 * 1024) throw Error();
-            const bitmap = await createImageBitmap(file);
-            const canvas = document.createElement("canvas");
-            const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
-            canvas.width = Math.round(bitmap.width * scale);
-            canvas.height = Math.round(bitmap.height * scale);
-            canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-            bitmap.close();
-            const body = await new Promise<Blob | null>((resolve) =>
-              canvas.toBlob(resolve, "image/png"),
-            );
-            if (!body) throw Error();
+            const file = images.get(row._id);
+            if (!file) throw Error();
+            const { body, width, height } = await resize(file);
             const { url, imageKey } = await upload({});
             if (
               !(await fetch(url, { method: "PUT", body, headers: { "Content-Type": "image/png" } })).ok
@@ -140,21 +167,25 @@ function Queue() {
               occasion: get("occasion"),
               text: get("text"),
               imageKey,
-              width: canvas.width,
-              height: canvas.height,
+              width,
+              height,
+              sourceUrl: get("source"),
             });
           });
         }
         return (
           <article key={row._id}>
-            <a target="_blank" rel="noreferrer" href={row.url}>
-              Ouvrir le post ↗
-            </a>
+            {row.url && (
+              <a target="_blank" rel="noreferrer" href={row.url}>
+                Ouvrir le post ↗
+              </a>
+            )}
             {row.note}
             <form onSubmit={submit}>
+              <PrivateImage images={images} row={row} />
               <label>
-                Image (10 Mo maximum)
-                <input name="image" type="file" accept="image/png,image/jpeg,image/webp" required />
+                Lien source
+                <input name="source" type="url" required pattern="https://.*" defaultValue={row.url} />
               </label>
               <label>
                 Commerce
