@@ -9,7 +9,7 @@ Deux variables, dans l'environnement ou dans le `.env.local` du dossier d'où on
 la commande (Bun le charge tout seul) :
 
 ```sh
-SLOP_API_URL=https://<deploiement>.convex.site   # DEV : voir VITE_CONVEX_SITE_URL
+SLOP_API_URL=https://<deploiement>.convex.site   # PROD ou DEV : voir docs/ENVIRONNEMENTS.md
 SLOP_ADMIN_TOKEN=<jeton>
 ```
 
