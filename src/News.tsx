@@ -7,8 +7,7 @@ export function News() {
   const { isAuthenticated } = useConvexAuth();
   const info = useQuery(api.news.preference, isAuthenticated ? {} : "skip");
   const change = useAction(api.news.change);
-  const [checked, check] = useState(false),
-    [busy, lock] = useState(false),
+  const [busy, lock] = useState(false),
     [error, say] = useState("");
   async function save(enabled: boolean, source: "bloc" | "inscription") {
     lock(true);
@@ -50,21 +49,40 @@ export function News() {
         <span role="status">{error}</span>
       </div>
       {info?.first && (
-        <dialog open className="first-news box">
+        <dialog
+          className="first-news box"
+          aria-labelledby="first-news-title"
+          ref={(d) => {
+            if (d && !d.open) d.showModal();
+          }}
+          onCancel={(e) => {
+            e.preventDefault();
+            if (!busy) save(false, "inscription");
+          }}
+        >
+          <h2 id="first-news-title">
+            Le prochain projet, <em>tu le sais avant ?</em>
+          </h2>
           <p>{consent}</p>
           <small>{privacy}</small>
-          <label>
-            <input type="checkbox" checked={checked} onChange={(e) => check(e.target.checked)} /> Je veux
-            recevoir ces emails
-          </label>
-          <button
-            type="button"
-            className="pill"
-            disabled={busy}
-            onClick={() => save(checked, "inscription")}
-          >
-            Continuer
-          </button>
+          <div className="first-news-actions">
+            <button
+              type="button"
+              className="pill primary"
+              disabled={busy}
+              onClick={() => save(true, "inscription")}
+            >
+              Oui, préviens-moi
+            </button>
+            <button
+              type="button"
+              className="pill"
+              disabled={busy}
+              onClick={() => save(false, "inscription")}
+            >
+              Non merci
+            </button>
+          </div>
           <span role="alert">{error}</span>
         </dialog>
       )}
