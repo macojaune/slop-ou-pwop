@@ -11,14 +11,14 @@ function config() {
   const token = process.env.ZIKAK_INTEGRATION_TOKEN;
   const points = Number(process.env.ZIKAK_POINTS_PER_VOTE ?? 1),
     cap = Number(process.env.ZIKAK_DAILY_CAP ?? 20);
-  const enabled =
-    process.env.ZIKAK_SYNC_ENABLED === "true" &&
+  const configured =
     !!origin &&
     /^https:\/\/[\w.-]+(:\d+)?$/.test(origin) &&
     !!token &&
     !!process.env.CLERK_SECRET_KEY &&
     [points, cap].every((n) => Number.isSafeInteger(n) && n > 0);
-  return { enabled, origin, token, points, cap };
+  const enabled = configured && process.env.ZIKAK_SYNC_ENABLED === "true";
+  return { configured, enabled, origin, token, points, cap };
 }
 export async function reward(
   ctx: Context,
@@ -141,11 +141,11 @@ export const send = internalActionGeneric({
   },
 });
 async function summary(ctx: ReadContext) {
-  const { enabled, points, cap } = config();
+  const { configured, enabled, points, cap } = config();
   const rows = await ctx.db.query("rewards").collect();
   const states: Record<string, number> = {};
   for (const r of rows) states[r.state] = (states[r.state] ?? 0) + 1;
-  return { enabled, points, cap, states, pending: rows.length - (states.sent ?? 0) };
+  return { configured, enabled, points, cap, states, pending: rows.length - (states.sent ?? 0) };
 }
 async function retry(ctx: Context) {
   if (!config().enabled) return { scheduled: 0 };

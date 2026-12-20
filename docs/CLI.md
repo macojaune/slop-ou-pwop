@@ -98,7 +98,9 @@ Sur Convex DEV, définir CLERK_SECRET_KEY, ZIKAK_API_ORIGIN (origine HTTPS seule
 et ZIKAK_INTEGRATION_TOKEN. Confirmer ZIKAK_POINTS_PER_VOTE (1) et ZIKAK_DAILY_CAP
 (20 points par jour de Guadeloupe, dernier crédit limité au solde du plafond).
 Activer ensuite ZIKAK_SYNC_ENABLED=true. Une référence immuable par vote.
-`bun run slop zikak` donne les états et le barème. Les erreurs temporaires sont
+`bun run slop zikak` indique si la configuration locale au serveur est complète
+(`configured`), si la synchronisation est active (`enabled`), les états et le barème.
+Le contrôle de configuration ne contacte pas ZIKAK. Les erreurs temporaires sont
 reprises avec lecture préalable du reçu. Examiner les rapprochements en attente
 dans ZIKAK et corriger les erreurs bloquantes avant `bun run slop zikak-retry --dry-run`
 puis sans le drapeau (100 mouvements maximum). Ne pas changer les références.

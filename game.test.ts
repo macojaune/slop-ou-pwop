@@ -205,7 +205,34 @@ test("ZIKAK fermé par défaut et réservé aux admins", async () => {
   const { t, admin } = await setup();
   await expect(t.query(api.zikak.status)).rejects.toThrow();
   await expect(t.withIdentity({ subject: "reader" }).mutation(api.zikak.restart)).rejects.toThrow();
-  expect(await admin.query(api.zikak.status)).toMatchObject({ enabled: false, pending: 0 });
+  expect(await admin.query(api.zikak.status)).toMatchObject({
+    configured: false,
+    enabled: false,
+    pending: 0,
+  });
+});
+test("ZIKAK distingue la configuration de l'activation sans exposer de secrets", async () => {
+  const { admin } = await setup();
+  vi.stubEnv("ZIKAK_SYNC_ENABLED", undefined);
+  vi.stubEnv("ZIKAK_API_ORIGIN", "https://fixture.invalid");
+  vi.stubEnv("ZIKAK_INTEGRATION_TOKEN", "fixture");
+  vi.stubEnv("CLERK_SECRET_KEY", "fixture");
+  try {
+    expect(await admin.query(api.zikak.status)).toEqual({
+      configured: true,
+      enabled: false,
+      points: 1,
+      cap: 20,
+      states: {},
+      pending: 0,
+    });
+    vi.stubEnv("ZIKAK_SYNC_ENABLED", "true");
+    expect(await admin.query(api.zikak.status)).toMatchObject({ configured: true, enabled: true });
+    vi.stubEnv("ZIKAK_INTEGRATION_TOKEN", undefined);
+    expect(await admin.query(api.zikak.status)).toMatchObject({ configured: false, enabled: false });
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
 test("ZIKAK attend la liaison, reprend les reçus et distingue les conflits", async () => {
   const { deliver, outcome } = await import("./convex/zikak");
