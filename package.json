@@ -7,9 +7,11 @@
     "build": "vite build",
     "check": "biome check .",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "slop": "bun cli/slop.ts"
   },
   "dependencies": {
+    "@clerk/localizations": "^4.30.0",
     "@clerk/react": "^6.22.4",
     "@convex-dev/rate-limiter": "^0.5.0",
     "@convex-dev/react-query": "^0.1.0",
@@ -21,9 +23,13 @@
     "@tanstack/react-router-ssr-query": "^1.167.3",
     "@tanstack/react-start": "^1.170.1",
     "aws4fetch": "^1.0.20",
+    "clsx": "^2.1.1",
     "convex": "^1.52.0",
+    "lucide-react": "^1.94.0",
+    "motion": "^15.0.3",
     "react": "19",
-    "react-dom": "19"
+    "react-dom": "19",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
@@ -33,11 +39,15 @@
     "@types/react-dom": "19",
     "@vitejs/plugin-react": "^6.3.1",
     "convex-test": "^0.0.76",
+    "happy-dom": "^21.0.4",
     "nitro": "^3.0.261211-rc",
     "playwright": "^1.66.1",
     "tailwindcss": "4",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
+  },
+  "bin": {
+    "slop": "cli/slop.ts"
   }
 }

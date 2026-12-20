@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFD79B;--pw:#F2994A;--acc:#D44F70;--sl:#7A2B8E;--ink:#241047;--pap:#FFF6E6;
+--disp:"Dela Gothic One","Arial Black",sans-serif;--bod:"Bricolage Grotesque",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--bod)}
+.cap,.d,.ul{color:var(--foreground)}
+.screen,.phone{color:var(--ink)}
+.cap{font:600 12px system-ui;text-transform:uppercase;letter-spacing:.06em;opacity:.6;margin:0 0 8px}
+.d{font:13px/1.45 system-ui;opacity:.75;margin:0 0 14px;max-width:720px}
+.screen{width:1120px;zoom:.63;border:3px solid var(--ink);background:var(--bg);background-image:radial-gradient(#24104722 1.2px,transparent 1.2px);background-size:16px 16px;margin-bottom:34px}
+/* barre */
+.top{display:flex;align-items:center;gap:16px;background:var(--ink);color:var(--bg);padding:12px 20px}
+.logo{font:20px var(--disp);letter-spacing:-.02em}
+.logo em{font-style:normal;color:var(--pw)}
+.tag{font:800 11px var(--bod);text-transform:uppercase;letter-spacing:.08em;border:2px solid var(--bg);padding:3px 7px}
+.top .sp{flex:1}
+.top a{color:var(--bg);font:700 13px var(--bod);text-decoration:underline;text-underline-offset:3px}
+.av{width:32px;height:32px;border-radius:50%;background:var(--pw);border:2px solid var(--bg);display:grid;place-items:center;font:800 13px var(--bod);color:var(--ink)}
+/* résumé + onglets */
+.wrap{padding:22px 24px 26px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.kpi{background:var(--pap);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:12px 14px}
+.kpi b{display:block;font:30px var(--disp);line-height:1}
+.kpi span{font:700 13px var(--bod);opacity:.75}
+.kpi.hot{background:var(--acc);color:#fff}
+.tabs{display:flex;gap:10px;margin-bottom:18px}
+.tab{border:3px solid var(--ink);background:var(--pap);padding:9px 14px;font:800 15px var(--bod);display:flex;gap:8px;align-items:center}
+.tab.on{background:var(--ink);color:var(--bg);box-shadow:4px 4px 0 var(--acc)}
+.tab i{font-style:normal;background:var(--acc);color:#fff;border:2px solid var(--ink);padding:0 6px;font-size:12px}
+.tab.on i{border-color:var(--bg)}
+/* carte proposition */
+.card{background:var(--pap);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:18px;margin-bottom:18px}
+.prop{display:grid;grid-template-columns:260px 1fr;gap:22px}
+.src{display:flex;flex-direction:column;gap:10px}
+.drop{border:3px dashed var(--ink);background:#fff;aspect-ratio:4/5;display:grid;place-items:center;text-align:center;padding:16px;font:700 14px var(--bod)}
+.drop small{display:block;font:500 12px var(--bod);opacity:.65;margin-top:6px}
+.drop.full{border-style:solid;padding:0;overflow:hidden;position:relative}
+.drop.full img{width:100%;height:100%;object-fit:cover;display:block}
+.drop.full span{position:absolute;bottom:8px;left:8px;background:var(--ink);color:var(--bg);font:700 11px var(--bod);padding:3px 7px}
+.link{font:800 14px var(--bod);text-decoration:underline;text-underline-offset:3px}
+.note{font:500 13px/1.4 var(--bod);background:var(--bg);border:2px solid var(--ink);padding:8px 10px}
+.note b{display:block;font:800 11px var(--bod);text-transform:uppercase;letter-spacing:.06em;opacity:.7;margin-bottom:2px}
+.when{font:600 12px var(--bod);opacity:.6}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;align-content:start}
+.f{display:flex;flex-direction:column;gap:5px}
+.f.w{grid-column:1/-1}
+.f label{font:800 13px var(--bod)}
+.f label small{font-weight:600;opacity:.6}
+.in{border:3px solid var(--ink);background:#fff;padding:9px 10px;font:600 15px var(--bod);min-height:44px}
+.in.ph{opacity:.45}
+.in.ta{min-height:64px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{border:2px solid var(--ink);background:#fff;padding:5px 10px;font:700 13px var(--bod)}
+.pill.on{background:var(--sl);color:var(--bg);box-shadow:2px 2px 0 var(--ink)}
+.act{grid-column:1/-1;display:flex;gap:12px;align-items:center;margin-top:4px;border-top:3px solid var(--ink);padding-top:14px}
+.btn{border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:11px 18px;font:17px var(--disp);background:var(--pap)}
+.btn.pri{background:var(--sl);color:var(--bg)}
+.btn.ghost{box-shadow:none;font:800 14px var(--bod);background:transparent}
+.btn.danger{background:var(--acc);color:#fff}
+.act .hint{margin-left:auto;font:600 12px var(--bod);opacity:.6}
+/* retrait */
+.rem{display:grid;grid-template-columns:110px 1fr auto;gap:18px;align-items:start}
+.rem img{width:110px;border:3px solid var(--ink)}
+.rem h3{font:20px var(--disp);margin-bottom:4px}
+.rem .meta{font:600 13px var(--bod);opacity:.7;margin-bottom:10px}
+.quote{border-left:5px solid var(--acc);padding:4px 0 4px 12px;font:500 14px/1.45 var(--bod);margin-bottom:10px}
+.rem .side{display:flex;flex-direction:column;gap:10px;align-items:stretch;min-width:200px}
+/* visuels */
+.bar{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+.search{flex:1;border:3px solid var(--ink);background:#fff;padding:9px 12px;font:600 15px var(--bod);opacity:.8}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.vis{background:var(--pap);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);display:flex;flex-direction:column}
+.vis .th{aspect-ratio:4/5;overflow:hidden;border-bottom:3px solid var(--ink);position:relative;background:#fff}
+.vis .th img{width:100%;height:100%;object-fit:cover;display:block}
+.st{position:absolute;top:8px;left:8px;font:800 11px var(--bod);text-transform:uppercase;letter-spacing:.06em;padding:3px 7px;border:2px solid var(--ink)}
+.st.pub{background:var(--pw)}.st.hid{background:var(--ink);color:var(--bg)}
+.vis.dim .th img{opacity:.35;filter:grayscale(1)}
+.vis .bd{padding:10px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+.vis b{font:800 15px var(--bod);line-height:1.15}
+.vis .cr{font:600 12px var(--bod);opacity:.7}
+.mini{display:flex;height:10px;border:2px solid var(--ink);margin-top:6px}
+.mini i{display:block}
+.vis .n{font:700 12px var(--bod);margin-top:3px}
+.vis .ft{display:flex;border-top:3px solid var(--ink)}
+.vis .ft span{flex:1;text-align:center;padding:8px 0;font:800 13px var(--bod)}
+.vis .ft span+span{border-left:3px solid var(--ink)}
+.vis .ft .x{color:var(--acc)}
+.toast{display:inline-flex;gap:8px;align-items:center;background:var(--ink);color:var(--bg);font:700 13px var(--bod);padding:8px 12px;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--pw)}
+/* mobile */
+.phone .ft{flex-direction:column}
+.phone .ft span{padding:9px 0;font-size:13px}
+.phone .ft span+span{border-left:0;border-top:3px solid var(--ink)}
+.sel{display:flex;align-items:center;justify-content:space-between;border:3px solid var(--ink);background:var(--pap);box-shadow:4px 4px 0 var(--acc);padding:10px 12px;font:800 15px var(--bod);margin-bottom:14px}
+.sel i{font-style:normal;background:var(--acc);color:#fff;border:2px solid var(--ink);padding:0 6px;font-size:11px;margin-left:6px}
+.sel .chev{font-size:13px}
+.menu{border:3px solid var(--ink);background:var(--pap);margin:-8px 0 14px;font:700 14px var(--bod)}
+.menu div{padding:9px 12px;display:flex;justify-content:space-between}
+.menu div+div{border-top:2px solid var(--ink)}
+.menu .on{background:var(--ink);color:var(--bg)}
+.phone .sp2{display:flex;gap:16px;align-items:flex-start}
+.phone{width:360px;border:3px solid var(--ink);background:var(--bg);overflow:hidden}
+.phone .top{padding:10px 12px}
+.phone .logo{font-size:16px}
+.phone .wrap{padding:14px}
+.phone .tabs{gap:6px;overflow:hidden}
+.phone .tab{padding:6px 9px;font-size:13px}
+.phone .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.phone .vis b{font-size:13px}.phone .vis .cr{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.phone .ft span{font-size:11px;padding:6px 0}.phone .st{font-size:9px}.phone .tab i{font-size:10px}.phone .tab{font-size:12px;padding:5px 7px}.phone .tabs{flex-wrap:nowrap}
+.row{display:flex;gap:28px;align-items:flex-start}
+.ul{font:13px/1.5 system-ui;opacity:.8;max-width:600px}
+.ul li{margin-left:18px;margin-bottom:4px}
+.phone .ft{flex-direction:column}.phone .ft span{padding:9px 0;font-size:13px}.phone .ft span+span{border-left:0;border-top:3px solid var(--ink)}
+.row{flex-wrap:wrap}
+</style></head><body>
+
+<p class="cap">1. Page modération, ordinateur : onglet Propositions</p>
+<p class="d">Une barre encre, quatre compteurs, trois onglets. Chaque proposition est une carte : à gauche le post et l'image, à droite le formulaire. Les listes (secteur, occasion, territoire, type) deviennent des pastilles cliquables.</p>
+
+<div class="screen">
+  <div class="top">
+    <span class="logo">Slop <em>ou Pwòp</em></span><span class="tag">Modération</span>
+    <span class="sp"></span><a>Voir le site ↗</a><span class="av">M</span>
+  </div>
+  <div class="wrap">
+    <div class="kpis">
+      <div class="kpi hot"><b>2</b><span>propositions à traiter</span></div>
+      <div class="kpi"><b>1</b><span>demande de retrait</span></div>
+      <div class="kpi"><b>25</b><span>visuels en ligne · 1 masqué</span></div>
+      <div class="kpi"><b>0</b><span>votes au total</span></div>
+    </div>
+    <div class="tabs">
+      <span class="tab on">Propositions <i>2</i></span>
+      <span class="tab">Retraits <i>1</i></span>
+      <span class="tab">Visuels 26</span>
+    </div>
+
+    <div class="card prop">
+      <div class="src">
+        <div class="drop full"><img src="https://slop-media.marvinl.com/images/0d9ab6f9-bbff-4e60-b37a-8f85c11bbe0a.jpg" alt=""><span>wana-noel.jpg · 1120×1400</span></div>
+        <a class="link">Ouvrir le post Instagram ↗</a>
+        <div class="note"><b>Message du visiteur</b>Vu ce matin, les plats brillent un peu trop…</div>
+        <span class="when">Proposé il y a 2 h</span>
+      </div>
+      <div class="form">
+        <div class="f"><label>Commerce</label><div class="in">WANA Restaurant</div></div>
+        <div class="f"><label>Crédit affiché <small>@compte ou site</small></label><div class="in">wana-restaurant.com</div></div>
+        <div class="f"><label>Date du post</label><div class="in">12/12/2026</div></div>
+        <div class="f"><label>Territoire</label><div class="pills"><span class="pill on">Guadeloupe</span><span class="pill">Martinique</span></div></div>
+        <div class="f w"><label>Secteur</label><div class="pills"><span class="pill on">Resto</span><span class="pill">Traiteur</span><span class="pill">Snack</span><span class="pill">Soirée</span><span class="pill">Bar</span><span class="pill">Commerce</span><span class="pill">Beauté</span></div></div>
+        <div class="f"><label>Occasion</label><div class="pills"><span class="pill on">Noël</span><span class="pill">Réveillon</span><span class="pill">Nouvel An</span><span class="pill">Carnaval</span><span class="pill">Toute l'année</span></div></div>
+        <div class="f"><label>Type</label><div class="pills"><span class="pill">Flyer</span><span class="pill">Menu</span><span class="pill">Affiche 4x3</span><span class="pill on">Post Insta</span></div></div>
+        <div class="f w"><label>Texte du visuel <small>ce qui est écrit dessus, sans avis</small></label><div class="in ta">WANA Restaurant, Menu de Noël, 69 € par personne</div></div>
+        <div class="act"><span class="btn pri">Publier</span><span class="btn ghost">Rejeter</span><span class="hint">Image : glisser, choisir un fichier ou coller</span></div>
+      </div>
+    </div>
+
+    <div class="card prop" style="opacity:.92">
+      <div class="src">
+        <div class="drop" style="aspect-ratio:auto;height:150px">Dépose l'image du post ici<small>PNG, JPEG ou WebP · 10 Mo max · ou colle-la</small></div>
+        <a class="link">Ouvrir le post Facebook ↗</a>
+        <span class="when">Proposé hier</span>
+      </div>
+      <div class="form">
+        <div class="f"><label>Commerce</label><div class="in ph">Nom du commerce</div></div>
+        <div class="f"><label>Crédit affiché <small>@compte ou site</small></label><div class="in ph">@compte</div></div>
+        <div class="f w" style="opacity:.5"><label>… mêmes champs</label></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="cap">2. Onglet Retraits</p>
+<p class="d">La demande arrive avec le visuel concerné, son crédit et la preuve. Deux gestes : masquer le visuel tout de suite, ou clore la demande sans suite.</p>
+<div class="screen"><div class="wrap">
+  <div class="tabs"><span class="tab">Propositions <i>2</i></span><span class="tab on">Retraits <i>1</i></span><span class="tab">Visuels 26</span></div>
+  <div class="card rem">
+    <img src="https://slop-media.marvinl.com/images/0c8d1d32-751e-4377-b58f-8de12c43ffa6.jpg" alt="">
+    <div>
+      <h3>Le Mil' Flè Traiteur</h3>
+      <p class="meta">@lemilfle_traiteur · Noël · Post Insta · en ligne depuis le 19/12</p>
+      <p class="quote">« C'est notre visuel, on préfère qu'il ne soit pas affiché. »</p>
+      <p class="meta">Contact : formulaire · <u>Voir la preuve ↗</u> · reçue il y a 20 min</p>
+    </div>
+    <div class="side"><span class="btn danger">Masquer et clore</span><span class="btn">Clore sans suite</span><span class="btn ghost">Ouvrir le post ↗</span></div>
+  </div>
+</div></div>
+
+<p class="cap">3. Onglet Visuels</p>
+<p class="d">Une grille de vignettes avec statut, crédit et votes. Recherche et filtre par statut. Un visuel masqué est grisé. La suppression demande une confirmation.</p>
+<div class="screen"><div class="wrap">
+  <div class="tabs"><span class="tab">Propositions <i>2</i></span><span class="tab">Retraits <i>1</i></span><span class="tab on">Visuels 26</span></div>
+  <div class="bar"><span class="search">Rechercher un commerce, un compte…</span><span class="pill on">Tous</span><span class="pill">En ligne</span><span class="pill">Masqués</span><span class="pill">Supprimés</span></div>
+  <div class="grid">
+    <div class="vis"><div class="th"><img src="https://slop-media.marvinl.com/images/cd9c73b4-473d-4343-b9a2-0fe8ab0f4945.jpg" alt=""><span class="st pub">En ligne</span></div><div class="bd"><b>Koud'Food</b><span class="cr">@koud.food · Nouvel An</span><div class="mini"><i style="width:34%;background:var(--pw)"></i><i style="width:66%;background:var(--sl)"></i></div><span class="n">12 votes · 66 % Slop</span></div><div class="ft"><span>Masquer</span><span class="x">Supprimer</span></div></div>
+    <div class="vis"><div class="th"><img src="https://slop-media.marvinl.com/images/e31c3b84-e630-42e4-9da6-c8bfc877b870.jpg" alt=""><span class="st pub">En ligne</span></div><div class="bd"><b>La Capitale</b><span class="cr">@lacapitale.gosier · Noël</span><div class="mini"><i style="width:100%;background:#e8dcc6"></i></div><span class="n">Pas encore de vote</span></div><div class="ft"><span>Masquer</span><span class="x">Supprimer</span></div></div>
+    <div class="vis dim"><div class="th"><img src="https://slop-media.marvinl.com/images/2284e1dd-f12a-47b7-8e65-1cb402ecf48c.jpg" alt=""><span class="st hid">Masqué</span></div><div class="bd"><b>La Toubana Hôtel &amp; Spa</b><span class="cr">facebook.com/toubana · Nouvel An</span><div class="mini"><i style="width:71%;background:var(--pw)"></i><i style="width:29%;background:var(--sl)"></i></div><span class="n">7 votes · 71 % Pwòp</span></div><div class="ft"><span>Republier</span><span class="x">Supprimer</span></div></div>
+    <div class="vis"><div class="th"><img src="https://slop-media.marvinl.com/images/8381e2c2-031d-4829-8326-1d347573840a.jpg" alt=""><span class="st pub">En ligne</span></div><div class="bd"><b>Quai Lapwent</b><span class="cr">@quailapwent · Nouvel An</span><div class="mini"><i style="width:100%;background:#e8dcc6"></i></div><span class="n">Pas encore de vote</span></div><div class="ft"><span>Masquer</span><span class="x">Supprimer</span></div></div>
+  </div>
+  <p style="margin-top:16px"><span class="toast">✓ Visuel masqué · <u>Annuler</u></span></p>
+</div></div>
+
+<p class="cap">4. Sur téléphone</p>
+<div class="row">
+<div class="phone">
+  <div class="top"><span class="logo">Slop <em>ou Pwòp</em></span><span class="sp"></span><span class="av">M</span></div>
+  <div class="wrap">
+    <div class="sel"><span>Visuels · 26</span><span class="chev">▼</span></div>
+    <div class="grid">
+      <div class="vis"><div class="th"><img src="https://slop-media.marvinl.com/images/4e3a7846-5cde-4978-aa86-7660ad24bd90.jpg" alt=""><span class="st pub">En ligne</span></div><div class="bd"><b>Le Diamant Créole</b><span class="cr">@creolediamant</span></div><div class="ft"><span>Masquer</span><span class="x">Supprimer</span></div></div>
+      <div class="vis"><div class="th"><img src="https://slop-media.marvinl.com/images/dd7b8fb9-32eb-4abe-9508-e31b101c40ea.jpg" alt=""><span class="st pub">En ligne</span></div><div class="bd"><b>La Savane</b><span class="cr">@lasavane_restaurant</span></div><div class="ft"><span>Masquer</span><span class="x">Supprimer</span></div></div>
+    </div>
+  </div>
+</div>
+<div class="phone">
+  <div class="top"><span class="logo">Slop <em>ou Pwòp</em></span><span class="sp"></span><span class="av">M</span></div>
+  <div class="wrap">
+    <div class="sel"><span>Visuels · 26</span><span class="chev">▲</span></div>
+    <div class="menu"><div><span>Propositions</span><i style="font-style:normal">2 en attente</i></div><div><span>Retraits</span><i style="font-style:normal">1 en attente</i></div><div class="on"><span>Visuels</span><span>26</span></div></div>
+    <p style="font:600 12px var(--bod);opacity:.7">Menu ouvert : le chiffre indique ce qui attend une action.</p>
+  </div>
+</div>
+<ul class="ul">
+  <li>Sur téléphone, un menu déroulant remplace les onglets. Les compteurs passent en une ligne défilante.</li><li>Sur chaque vignette, les boutons sont empilés, un par ligne, avec le libellé complet.</li>
+  <li>Le formulaire d'une proposition s'empile : image, puis champs, puis Publier / Rejeter en bas.</li>
+  <li>Les chiffres de votes de cette maquette sont des exemples. Le DEV est à 0 vote.</li>
+</ul>
+</div>
+</body></html>
