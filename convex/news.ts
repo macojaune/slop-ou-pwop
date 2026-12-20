@@ -25,7 +25,7 @@ export const preference = query({
   args: {},
   handler: async (ctx) => {
     const row = await current(ctx);
-    return row ? { enabled: row.newsletter, first: !row.newsSeen } : null;
+    return row ? { enabled: row.newsletter } : null;
   },
 });
 export const change = actionGeneric({

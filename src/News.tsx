@@ -9,11 +9,11 @@ export function News() {
   const change = useAction(api.news.change);
   const [busy, lock] = useState(false),
     [error, say] = useState("");
-  async function save(enabled: boolean, source: "bloc" | "inscription") {
+  async function save(enabled: boolean) {
     lock(true);
     say("");
     try {
-      await change({ enabled, source });
+      await change({ enabled, source: "bloc" });
     } catch {
       say("Vérifie ton adresse email et réessaie.");
     } finally {
@@ -34,7 +34,7 @@ export function News() {
             type="button"
             className="pill"
             disabled={!info || busy}
-            onClick={() => save(!info?.enabled, "bloc")}
+            onClick={() => save(!info?.enabled)}
           >
             {info?.enabled ? "Me désinscrire" : "M'inscrire"}
           </button>
@@ -48,44 +48,6 @@ export function News() {
         <small>{privacy}</small>
         <span role="status">{error}</span>
       </div>
-      {info?.first && (
-        <dialog
-          className="first-news box"
-          aria-labelledby="first-news-title"
-          ref={(d) => {
-            if (d && !d.open) d.showModal();
-          }}
-          onCancel={(e) => {
-            e.preventDefault();
-            if (!busy) save(false, "inscription");
-          }}
-        >
-          <h2 id="first-news-title">
-            Le prochain projet, <em>tu le sais avant ?</em>
-          </h2>
-          <p>{consent}</p>
-          <small>{privacy}</small>
-          <div className="first-news-actions">
-            <button
-              type="button"
-              className="pill primary"
-              disabled={busy}
-              onClick={() => save(true, "inscription")}
-            >
-              Oui, préviens-moi
-            </button>
-            <button
-              type="button"
-              className="pill"
-              disabled={busy}
-              onClick={() => save(false, "inscription")}
-            >
-              Non merci
-            </button>
-          </div>
-          <span role="alert">{error}</span>
-        </dialog>
-      )}
     </section>
   );
 }
