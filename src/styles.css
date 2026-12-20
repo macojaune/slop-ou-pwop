@@ -1160,7 +1160,7 @@ dialog select,
   .vpanel {
     padding: 12px 14px;
   }
-  .vpanel .pill {
+  .vpanel .pill.sm {
     display: none;
   }
   .vname {
@@ -1915,4 +1915,10 @@ dialog select,
   #galerie .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+.vpanel .pill.dark {
+  margin-top: 16px;
+  justify-content: center;
+  max-width: 100%;
+  white-space: normal;
 }

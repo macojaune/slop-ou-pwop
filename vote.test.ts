@@ -9,7 +9,7 @@ const save = vi.fn<(vote: Vote) => void>();
 const rootEl = document.createElement("div");
 let root: ReturnType<typeof createRoot>;
 
-function Session() {
+function Session({ visitor = false }: { visitor?: boolean }) {
   const [mine, setMine] = useState<Vote[]>([]);
   const [selected, select] = useState<string>();
   const items = ["A", "B", "C"].map((id) => {
@@ -29,6 +29,9 @@ function Session() {
     } as Item;
   });
   return createElement(Game, {
+    login: visitor
+      ? createElement("button", { type: "button", className: "pill dark" }, "Connecte-toi pour voter")
+      : undefined,
     items,
     mine,
     selected,
@@ -99,4 +102,12 @@ test("Je sais pas peut être changé avant de voter", async () => {
 test("le compteur de votes accorde le nom", () => {
   expect(plural(1, "vote")).toBe("vote");
   expect(plural(2, "vote")).toBe("votes");
+});
+
+test("le visiteur voit le visuel et le bouton de connexion sans les choix de vote", async () => {
+  await act(async () => root.render(createElement(Session, { visitor: true })));
+  expect(read(".vname")).toBe("A");
+  expect(read(".vpanel button")).toBe("Connecte-toi pour voter");
+  expect(rootEl.querySelector(".vpanel button.sm")).toBeNull();
+  expect(rootEl.querySelector(".vbtn")).toBeNull();
 });
