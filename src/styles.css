@@ -1913,3 +1913,115 @@ dialog select,
   max-width: 100%;
   white-space: normal;
 }
+
+/* connexion */
+dialog.auth {
+  width: min(440px, calc(100vw - 24px));
+  max-width: none;
+  padding: 0;
+  color: var(--ink);
+  background: var(--paper);
+}
+.auth .auth-body {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding: 26px 24px 18px;
+}
+.auth h2.t {
+  font-size: clamp(28px, 7vw, 36px);
+  margin: 0 32px 0 0;
+}
+.auth .auth-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  font-weight: 800;
+}
+.auth p,
+.auth label,
+.auth small {
+  margin: 0;
+}
+.auth .auth-lead {
+  display: block;
+}
+.auth form {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+}
+.auth label {
+  display: grid;
+  gap: 6px;
+  font-weight: 800;
+}
+.auth label small {
+  display: inline;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.auth .auth-news {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: var(--b) solid var(--ink);
+  background: var(--bg);
+  cursor: pointer;
+}
+.auth .auth-news input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--acc);
+}
+.auth .auth-news small {
+  display: block;
+  margin-top: 4px;
+}
+.auth .pill {
+  justify-content: center;
+}
+.auth .auth-google {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.auth .pill.dark {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+.auth .auth-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  opacity: 0.6;
+}
+.auth .auth-or::before,
+.auth .auth-or::after {
+  content: "";
+  flex: 1;
+  border-top: 2px solid;
+}
+.auth .auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.auth .auth-links button {
+  text-decoration: underline;
+  font-weight: 700;
+}
+.auth .auth-error:empty {
+  display: none;
+}
+.auth .auth-error {
+  font-weight: 800;
+}

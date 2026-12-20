@@ -190,12 +190,16 @@ test("consentement explicite et retrait sans Brevo, relance privée", async () =
   await user.mutation(api.news.record, {
     enabled: true,
     email: "fixture@example.invalid",
-    source: "bloc",
+    source: "connexion",
   });
   expect(await admin.query(api.news.status)).toEqual({ configured: false, pending: 1, subscribed: 1 });
   await user.action(api.news.change, { enabled: false, source: "bloc" });
   expect((await admin.query(api.news.status)).subscribed).toBe(0);
-  expect(await t.run((ctx) => ctx.db.query("consents").collect())).toHaveLength(2);
+  const consents = await t.run((ctx) => ctx.db.query("consents").collect());
+  expect(consents.map((c) => [c.source, c.enabled])).toEqual([
+    ["connexion", true],
+    ["bloc", false],
+  ]);
 });
 test("ZIKAK fermé par défaut et réservé aux admins", async () => {
   const { t, admin } = await setup();

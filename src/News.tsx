@@ -1,6 +1,6 @@
-import { SignInButton } from "@clerk/react";
 import { useAction, useConvexAuth, useMutation, useQuery } from "convex/react";
 import { useState } from "react";
+import { Login } from "./Auth";
 import { api } from "./api";
 import { consent, privacy } from "./consent";
 export function News() {
@@ -39,11 +39,7 @@ export function News() {
             {info?.enabled ? "Me désinscrire" : "M'inscrire"}
           </button>
         ) : (
-          <SignInButton mode="modal">
-            <button type="button" className="pill">
-              M'inscrire
-            </button>
-          </SignInButton>
+          <Login className="pill" label="M'inscrire" />
         )}
         <small>{privacy}</small>
         <span role="status">{error}</span>
