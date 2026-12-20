@@ -1,13 +1,14 @@
-import { frFR } from "@clerk/localizations";
-import { ClerkProvider, SignInButton, UserButton, useAuth } from "@clerk/react";
+import { UserButton, useAuth } from "@clerk/react";
 import { convexQuery } from "@convex-dev/react-query";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery as live, useConvex, useConvexAuth, useMutation } from "convex/react";
+import { useQuery as live, useAction, useConvex, useConvexAuth, useMutation } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { taxonomy } from "../../convex/schema";
+import { Login, takeNewsChoice } from "../Auth";
 import { api, type Item, type Vote } from "../api";
+import { ClerkRoot } from "../Clerk";
 import { Explanation } from "../Explanation";
 import { Loader } from "../Fallback";
 import { Game, labels, percent, plural, Source } from "../Game";
@@ -55,32 +56,24 @@ function deviceId() {
 function Home() {
   const client = useConvex();
   return (
-    <ClerkProvider
-      publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY}
-      localization={frFR}
-      appearance={{
-        variables: {
-          colorPrimary: "#7a2b8e",
-          colorBackground: "#fff6e6",
-          colorForeground: "#241047",
-          fontFamily: "var(--body)",
-          borderRadius: "0px",
-        },
-      }}
-    >
+    <ClerkRoot>
       <ConvexProviderWithClerk client={client} useAuth={useAuth}>
         <Site />
       </ConvexProviderWithClerk>
-    </ClerkProvider>
+    </ClerkRoot>
   );
 }
 function Site() {
   const { isAuthenticated } = useConvexAuth();
   const { userId } = useAuth();
   const register = useMutation(api.game.register);
+  const subscribe = useAction(api.news.change);
   useEffect(() => {
-    if (userId && isAuthenticated) void register({}).catch(() => {});
-  }, [isAuthenticated, register, userId]);
+    if (!userId || !isAuthenticated) return;
+    void register({})
+      .then(() => (takeNewsChoice() ? subscribe({ enabled: true, source: "connexion" }) : undefined))
+      .catch(() => {});
+  }, [isAuthenticated, register, subscribe, userId]);
 
   const [device] = useState(deviceId);
   const stats = useQuery(convexQuery(api.game.stats, {}));
@@ -116,15 +109,7 @@ function Site() {
             <a href="#galerie">La galerie</a>
             <a href="#comment">Comment ça marche</a>
             <a href="#proposer">Proposer un visuel</a>
-            {isAuthenticated ? (
-              <UserButton />
-            ) : (
-              <SignInButton mode="modal">
-                <button className="pill" type="button">
-                  Connexion
-                </button>
-              </SignInButton>
-            )}
+            {isAuthenticated ? <UserButton /> : <Login className="pill" label="Connexion" />}
           </nav>
         </div>
       </header>
@@ -132,15 +117,7 @@ function Site() {
         <Hero items={wall.data ?? []} stats={stats.data} />
         <Game
           key={userId ?? "public"}
-          login={
-            !isAuthenticated && (
-              <SignInButton mode="modal">
-                <button className="pill dark" type="button">
-                  Connecte-toi pour voter
-                </button>
-              </SignInButton>
-            )
-          }
+          login={!isAuthenticated && <Login className="pill dark" label="Connecte-toi pour voter" />}
           progress={gallery}
           items={items}
           mine={history}
@@ -172,11 +149,7 @@ function Site() {
               {isAuthenticated ? (
                 <Proposal />
               ) : (
-                <SignInButton mode="modal">
-                  <button type="button" className="pill dark">
-                    Connecte-toi pour proposer
-                  </button>
-                </SignInButton>
+                <Login className="pill dark" label="Connecte-toi pour proposer" />
               )}
             </div>
           </div>

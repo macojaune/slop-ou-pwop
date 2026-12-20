@@ -6,7 +6,7 @@ import { type Context, internalMutation, internalQuery, mutation, query, type Re
 import { verifiedEmails } from "./identity";
 
 const self = anyApi.news;
-const source = v.union(v.literal("bloc"), v.literal("inscription"));
+const source = v.union(v.literal("bloc"), v.literal("inscription"), v.literal("connexion"));
 const args = { enabled: v.boolean(), source };
 const id = v.id("users");
 const configured = () =>
