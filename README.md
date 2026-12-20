@@ -59,9 +59,9 @@ node .output/server/index.mjs
 
 Vitest et convex-test exercent les fonctions et leurs composants en mémoire. La recette
 connectée exige les vrais services. Le Dockerfile compile TanStack Start avec Nitro pour
-Node, écoute sur 3000 et attend les deux VITE comme arguments de build. Prévoir des
-configurations distinctes pour develop (DEV) et main (PROD). Le build ne publie aucune
-fonction Convex. Ne jamais configurer SEED_DEV_URL en production.
+Node, écoute sur 3000 et attend les deux VITE comme arguments de build. Develop (DEV) et main
+(PROD) ont chacun leur app, leur base Convex et leur domaine : voir
+[docs/ENVIRONNEMENTS.md](docs/ENVIRONNEMENTS.md). Le build ne publie aucune fonction Convex. Ne jamais configurer SEED_DEV_URL en production.
 
 Pour le test connecté, réserver un DEV contenant uniquement les 16 fixtures, lancer
 `bun run dev` sur localhost:5173, puis `bun seed/verify.mjs`. Deux contextes Chromium

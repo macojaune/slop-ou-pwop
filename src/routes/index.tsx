@@ -181,6 +181,7 @@ function Site() {
             <button type="button" onClick={() => withdraw()}>
               Demander un retrait
             </button>
+            <a href="/confidentialite">Confidentialité</a>
           </div>
           <p className="ethics">
             Chaque visuel est crédité et relié à sa publication. Les résultats sont l'avis des votants,
