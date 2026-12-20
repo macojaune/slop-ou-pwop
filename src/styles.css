@@ -1561,48 +1561,6 @@ dialog select,
   display: block;
   margin: 12px 0;
 }
-.news .first-news {
-  width: min(460px, calc(100vw - 32px));
-  max-width: none;
-  margin: auto;
-  padding: 24px;
-  color: var(--ink);
-  background: var(--paper);
-}
-.news .first-news h2 {
-  font: clamp(24px, 6vw, 30px) / 1.1 var(--disp);
-  margin: 0 0 14px;
-}
-.news .first-news em {
-  color: inherit;
-  background: var(--pw);
-  padding: 0 0.15em;
-}
-.news .first-news p {
-  margin: 0 0 8px;
-}
-.news .first-news small {
-  margin: 0;
-  opacity: 0.7;
-}
-.first-news-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 20px;
-}
-.news .first-news .pill {
-  background: var(--paper);
-  border-color: var(--ink);
-}
-.news .first-news .pill.primary {
-  background: var(--acc);
-}
-.news .first-news [role="alert"]:not(:empty) {
-  display: block;
-  margin-top: 12px;
-  font-weight: 800;
-}
 @media (max-width: 700px) {
   .news {
     grid-template-columns: 1fr;
