@@ -2025,3 +2025,46 @@ dialog.auth {
 .auth .auth-error {
   font-weight: 800;
 }
+/* confidentialité */
+.privacy {
+  padding-block: 40px 64px;
+}
+.privacy article {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: clamp(22px, 4vw, 44px);
+  font: 500 16px / 1.6 var(--body);
+}
+.privacy h1 {
+  font-size: clamp(34px, 5vw, 52px);
+  line-height: 1;
+}
+.privacy-date {
+  font-size: 13px;
+  opacity: 0.7;
+  margin: 8px 0 22px;
+}
+.privacy h2 {
+  font: 800 20px var(--body);
+  margin: 30px 0 8px;
+}
+.privacy p + p,
+.privacy ul + p,
+.privacy p + ul {
+  margin-top: 10px;
+}
+.privacy ul {
+  padding-left: 1.2em;
+  list-style: disc;
+}
+.privacy li + li {
+  margin-top: 4px;
+}
+.privacy a:not(.pill) {
+  color: var(--acc);
+  text-decoration: underline;
+}
+.privacy .pill {
+  display: inline-flex;
+  margin-top: 6px;
+}
