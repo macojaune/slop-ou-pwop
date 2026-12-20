@@ -12,7 +12,7 @@ import {
   type Visual,
 } from "./db";
 import { proof, voteFields } from "./schema";
-import { reward } from "./zikak";
+import { countVote, welcome } from "./zikak";
 
 function check(valid: unknown) {
   if (!valid) throw new ConvexError("Données invalides.");
@@ -153,7 +153,9 @@ export async function account(ctx: Context) {
     .unique();
   if (existing) return existing;
   const values = { subject, createdAt: Date.now(), newsletter: false, zikak: "disabled" };
-  return { ...values, _id: await ctx.db.insert("users", values) };
+  const user = { ...values, _id: await ctx.db.insert("users", values) };
+  await welcome(ctx, user);
+  return user;
 }
 export const register = mutation({
   args: {},
@@ -216,7 +218,7 @@ export const vote = mutation({
     )
       throw new ConvexError("Déjà voté.");
     const voteId = await ctx.db.insert("votes", { ...data, subject });
-    await reward(ctx, user, voteId);
+    await countVote(ctx, user, voteId);
     const counts = row.counts ?? (await fromCounters(ctx, visualId));
     counts[ai]++;
     counts.total++;

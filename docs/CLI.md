@@ -95,9 +95,12 @@ avec application_id `slop-ou-pwop-dev`, environment `dev` et token dédié
 l’API et vérifier son état. Ne jamais réutiliser le jeton métier ou celui de Scolo.
 
 Sur Convex DEV, définir CLERK_SECRET_KEY, ZIKAK_API_ORIGIN (origine HTTPS seule)
-et ZIKAK_INTEGRATION_TOKEN. Confirmer ZIKAK_POINTS_PER_VOTE (1) et ZIKAK_DAILY_CAP
-(20 points par jour de Guadeloupe, dernier crédit limité au solde du plafond).
-Activer ensuite ZIKAK_SYNC_ENABLED=true. Une référence immuable par vote.
+et ZIKAK_INTEGRATION_TOKEN. Activer ensuite ZIKAK_SYNC_ENABLED=true.
+Chaque nouveau compte Slop ou Pwòp reçoit 3 ZIKAK une seule fois, indépendamment
+des bonus des autres projets. Chaque tranche de 10 votes uniques finalisés rapporte
+1 ZIKAK supplémentaire, sans plafond ni remise à zéro. Seules les inscriptions et
+les votes effectués pendant l’activation comptent. Les références sont immuables,
+liées au sujet Clerk pour l’inscription et au vote qui franchit le palier pour le bonus.
 `bun run slop zikak` indique si la configuration locale au serveur est complète
 (`configured`), si la synchronisation est active (`enabled`), les états et le barème.
 Le contrôle de configuration ne contacte pas ZIKAK. Les erreurs temporaires sont

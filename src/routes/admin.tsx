@@ -472,8 +472,9 @@ function PointsAdmin() {
       {status && (
         <>
           <p>
-            {status.enabled ? "Activé" : "Désactivé"} · {status.points} pt/vote · plafond {status.cap}
-            /jour · {status.pending} en attente
+            {status.enabled ? "Activé" : "Désactivé"} · {status.signupPoints} ZIKAK à l’inscription ·{" "}
+            {status.bonusPoints} ZIKAK tous les {status.votesPerBonus} votes · sans plafond ·{" "}
+            {status.pending} en attente
           </p>
           {Object.entries(status.states).map(([state, count]) => (
             <p key={state}>

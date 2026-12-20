@@ -6,42 +6,39 @@ import { verifiedEmails } from "./identity";
 
 const self = anyApi.zikak;
 const id = v.id("rewards");
+const rules = { signupPoints: 3, votesPerBonus: 10, bonusPoints: 1, dailyCap: null };
 function config() {
   const origin = process.env.ZIKAK_API_ORIGIN?.replace(/\/$/, "");
   const token = process.env.ZIKAK_INTEGRATION_TOKEN;
-  const points = Number(process.env.ZIKAK_POINTS_PER_VOTE ?? 1),
-    cap = Number(process.env.ZIKAK_DAILY_CAP ?? 20);
   const configured =
-    !!origin &&
-    /^https:\/\/[\w.-]+(:\d+)?$/.test(origin) &&
-    !!token &&
-    !!process.env.CLERK_SECRET_KEY &&
-    [points, cap].every((n) => Number.isSafeInteger(n) && n > 0);
+    !!origin && /^https:\/\/[\w.-]+(:\d+)?$/.test(origin) && !!token && !!process.env.CLERK_SECRET_KEY;
   const enabled = configured && process.env.ZIKAK_SYNC_ENABLED === "true";
-  return { configured, enabled, origin, token, points, cap };
+  return { configured, enabled, origin, token };
 }
-export async function reward(
+type Player = { subject: string; _id: GenericId<"users">; zikakVotes?: number };
+
+export async function welcome(ctx: Context, user: Player) {
+  if (config().enabled) await enqueue(ctx, user, { kind: "welcome" });
+}
+
+export async function countVote(ctx: Context, user: Player, voteId: GenericId<"votes">) {
+  if (!config().enabled) return;
+  const votes = (user.zikakVotes ?? 0) + 1;
+  await ctx.db.patch(user._id, { zikakVotes: votes });
+  if (votes % rules.votesPerBonus === 0) await enqueue(ctx, user, { kind: "vote_bonus", voteId });
+}
+
+async function enqueue(
   ctx: Context,
-  user: { subject: string; _id: GenericId<"users"> },
-  voteId: GenericId<"votes">,
+  user: Player,
+  event: { kind: "welcome" } | { kind: "vote_bonus"; voteId: GenericId<"votes"> },
 ) {
-  const { enabled, points, cap } = config();
-  if (!enabled) return;
-  const now = Date.now(),
-    day = new Date(now - 4 * 3600000).toISOString().slice(0, 10);
-  const rows = await ctx.db
-    .query("rewards")
-    .withIndex("day", (q) => q.eq("subject", user.subject).eq("day", day))
-    .collect();
-  const amount = Math.min(points, cap - rows.reduce((n, r) => n + r.amount, 0));
-  if (amount <= 0) return;
   const id = await ctx.db.insert("rewards", {
     subject: user.subject,
     userId: user._id,
-    voteId,
-    day,
-    amount,
-    occurredAt: new Date(now).toISOString(),
+    ...event,
+    amount: event.kind === "welcome" ? rules.signupPoints : rules.bonusPoints,
+    occurredAt: new Date().toISOString(),
     state: "pending",
     attempt: 0,
   });
@@ -73,7 +70,14 @@ export function outcome(status: number, error?: string) {
   if (status >= 500 || status === 429 || status === 408) return "retry";
   return "blocked_" + status;
 }
-type Movement = { subject: string; voteId: string; amount: number; occurredAt: string; attempt: number };
+type Movement = {
+  subject: string;
+  kind?: "welcome" | "vote_bonus";
+  voteId?: string;
+  amount: number;
+  occurredAt: string;
+  attempt: number;
+};
 export async function deliver(row: Movement, emails: string[]) {
   const { origin, token, enabled } = config();
   if (!enabled) return { state: "disabled" };
@@ -88,7 +92,10 @@ export async function deliver(row: Movement, emails: string[]) {
     const body = await response.json().catch(() => null);
     return { status: response.status, body };
   }
-  const batch_id = "vote-" + row.voteId;
+  // Les anciens mouvements gardent exactement leur référence et leur motif.
+  const reason = row.kind ?? "vote";
+  if (reason !== "welcome" && !row.voteId) return { state: "invalid_reference" };
+  const batch_id = reason === "welcome" ? `welcome-${row.subject}` : `vote-${row.voteId}`;
   const path = "point-batches/" + encodeURIComponent(batch_id);
   function receipt({ status, body }: Awaited<ReturnType<typeof request>>, app?: string) {
     if (status !== 200) return { state: outcome(status, body?.error) };
@@ -122,7 +129,7 @@ export async function deliver(row: Movement, emails: string[]) {
   )
     return { state: "identity_unresolved" };
   const entries = [
-    { subject_id, reference: batch_id, amount: row.amount, reason: "vote", occurred_at: row.occurredAt },
+    { subject_id, reference: batch_id, amount: row.amount, reason, occurred_at: row.occurredAt },
   ];
   return receipt(await request("point-batches", { batch_id, entries }), identity.body.application_id);
 }
@@ -141,11 +148,11 @@ export const send = internalActionGeneric({
   },
 });
 async function summary(ctx: ReadContext) {
-  const { configured, enabled, points, cap } = config();
+  const { configured, enabled } = config();
   const rows = await ctx.db.query("rewards").collect();
   const states: Record<string, number> = {};
   for (const r of rows) states[r.state] = (states[r.state] ?? 0) + 1;
-  return { configured, enabled, points, cap, states, pending: rows.length - (states.sent ?? 0) };
+  return { configured, enabled, ...rules, states, pending: rows.length - (states.sent ?? 0) };
 }
 async function retry(ctx: Context) {
   if (!config().enabled) return { scheduled: 0 };

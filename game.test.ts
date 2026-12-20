@@ -221,8 +221,10 @@ test("ZIKAK distingue la configuration de l'activation sans exposer de secrets",
     expect(await admin.query(api.zikak.status)).toEqual({
       configured: true,
       enabled: false,
-      points: 1,
-      cap: 20,
+      signupPoints: 3,
+      votesPerBonus: 10,
+      bonusPoints: 1,
+      dailyCap: null,
       states: {},
       pending: 0,
     });
@@ -292,4 +294,99 @@ test("masquer et clore exige le rôle admin et ne rejoue pas un retrait", async 
   expect((await admin.query(api.admin.queue)).requests).toHaveLength(0);
   expect((await t.query(api.game.stats)).visuals).toBe(0);
   await expect(admin.mutation(api.admin.close, args)).rejects.toThrow();
+});
+
+test("ZIKAK crédite une inscription puis chaque dizaine de votes, même sur plusieurs jours", async () => {
+  const { t, visualId, admin } = await setup();
+  const voter = t.withIdentity({ subject: "fixture-voter" });
+  const existing = t.withIdentity({ subject: "before" });
+  await existing.mutation(api.game.register);
+  const vote = { visualId, ai: "no", verdict: null } as const;
+  await existing.mutation(api.game.vote, vote);
+  const ids = await t.run(async (ctx) => {
+    const row = await ctx.db.get(visualId);
+    if (!row) throw Error();
+    const { _id, _creationTime, ...data } = row;
+    const ids = [visualId];
+    for (let i = 1; i < 210; i++) ids.push(await ctx.db.insert("visuals", { ...data, fixture: true }));
+    return ids;
+  });
+  const movements = () => t.run((ctx) => ctx.db.query("rewards").collect());
+  vi.useFakeTimers();
+  vi.stubEnv("ZIKAK_SYNC_ENABLED", "true");
+  vi.stubEnv("ZIKAK_API_ORIGIN", "https://fixture.invalid");
+  vi.stubEnv("ZIKAK_INTEGRATION_TOKEN", "fixture");
+  vi.stubEnv("CLERK_SECRET_KEY", "fixture");
+  const posts: unknown[] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (url.startsWith("https://api.clerk.com/"))
+      return Response.json({
+        id: "fixture-voter",
+        primary_email_address_id: "mail",
+        email_addresses: [
+          { id: "mail", email_address: "fixture@example.test", verification: { status: "verified" } },
+        ],
+      });
+    const data = JSON.parse(String(init.body));
+    const application_id = "slop-ou-pwop-dev";
+    if (url.endsWith("/subjects/resolve"))
+      return Response.json({ subject_id: data.subject_id, application_id, can_sync_points: true });
+    posts.push(data.entries[0]);
+    return Response.json({
+      application_id,
+      batch_id: data.batch_id,
+      entries_count: 1,
+      applied: true,
+      applied_at: new Date().toISOString(),
+    });
+  });
+  try {
+    await existing.mutation(api.game.register);
+    for (const visualId of ids.slice(1, 10))
+      await existing.mutation(api.game.vote, { ...vote, visualId });
+    expect(await movements()).toEqual([]);
+    await voter.mutation(api.game.register);
+    await voter.mutation(api.game.register);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(posts).toMatchObject([{ reason: "welcome", reference: "welcome-fixture-voter", amount: 3 }]);
+    for (const visualId of ids.slice(0, 9)) await voter.mutation(api.game.vote, { ...vote, visualId });
+    await expect(voter.mutation(api.game.vote, vote)).rejects.toThrow(/Déjà/);
+    await expect(
+      voter.mutation(api.game.vote, { ...vote, visualId: ids[9], ai: "yes" }),
+    ).rejects.toThrow();
+    expect(await movements()).toHaveLength(1);
+    vi.setSystemTime(Date.now() + 86400000);
+    await voter.mutation(api.game.vote, { ...vote, visualId: ids[9], ai: "unsure", verdict: "pwop" });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await movements()).toHaveLength(2);
+    for (const visualId of ids.slice(10, 19)) await voter.mutation(api.game.vote, { ...vote, visualId });
+    expect(await movements()).toHaveLength(2);
+    await voter.mutation(api.game.vote, { ...vote, visualId: ids[19], ai: "yes", verdict: "slop" });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const rows = await movements();
+    expect(rows.map((r) => [r.kind, r.amount, r.state])).toEqual([
+      ["welcome", 3, "sent"],
+      ["vote_bonus", 1, "sent"],
+      ["vote_bonus", 1, "sent"],
+    ]);
+    expect(posts.slice(1)).toMatchObject(
+      rows.slice(1).map((r) => ({ reason: "vote_bonus", reference: `vote-${r.voteId}`, amount: 1 })),
+    );
+    expect(rows[1].voteId).not.toEqual(rows[2].voteId);
+    // 21 paliers le même jour, en respectant la limite de débit des votes.
+    for (let i = 20; i < ids.length; i += 10) {
+      vi.setSystemTime(Date.now() + 60000);
+      for (const visualId of ids.slice(i, i + 10))
+        await voter.mutation(api.game.vote, { ...vote, visualId });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+    }
+    const credits = await movements();
+    expect(credits).toHaveLength(22);
+    expect(credits.reduce((sum, row) => sum + row.amount, 0)).toBe(24);
+    expect(await admin.mutation(api.zikak.restart)).toEqual({ scheduled: 0 });
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  }
 });
