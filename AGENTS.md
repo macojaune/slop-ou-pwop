@@ -2,7 +2,8 @@
 
 Lire [la passation](docs/HANDOFF.md) et [la référence v5](docs/maquette-v5.html).
 Projet personnel public. Aucun secret ni donnée personnelle dans Git. Travail depuis develop
-(DEV), PR normale vers develop. main pour PROD sur autorisation. Aucun environnement DEMO.
+(DEV, dev-slop.marvinl.com), PR normale vers develop. main pour PROD (slop.marvinl.com, site
+public avec de vrais votes) sur autorisation. Aucun environnement DEMO. Voir docs/ENVIRONNEMENTS.md.
 Respecter les limites de déploiement de la demande en cours.
 
 Vote par compte Clerk. Non termine le vote. Oui et Je sais pas exigent un verdict. Les résultats
