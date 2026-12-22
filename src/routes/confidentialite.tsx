@@ -31,7 +31,7 @@ function Privacy() {
       <main className="wrap privacy">
         <article className="box">
           <h1 className="t">Tes données</h1>
-          <p className="privacy-date">Mise à jour le 19 décembre 2026</p>
+          <p className="privacy-date">Mise à jour le 22 décembre 2026</p>
           <p>
             Slop ou Pwòp est un projet perso de macojaune, sans pub et sans revente de données. Cette
             page dit ce qu'on garde, pourquoi, et comment le faire corriger ou effacer.
@@ -39,13 +39,22 @@ function Privacy() {
 
           <h2>Sans compte</h2>
           <p>
-            Pour compter un seul vote par visuel, ton navigateur reçoit un identifiant au hasard, rangé
-            dans un cookie et dans le stockage local sous le nom « pwop ». Il dure un an. Il ne dit rien
-            de toi : ni nom, ni email. Tes votes sont rattachés à cet identifiant.
+            Tu peux regarder les visuels et les résultats sans te connecter. Ton navigateur reçoit quand
+            même un identifiant au hasard, sous le nom « pwop » : un cookie qui dure un an, et une copie
+            dans le stockage local, gardée jusqu'à ce que tu l'effaces. Il ne contient ni nom, ni email,
+            et sert seulement à limiter les demandes de retrait en série.
+          </p>
+          <p>
+            Au tout début du site, on votait sans compte. Ces votes restent comptés dans les résultats,
+            rattachés à une empreinte de cet identifiant, sans nom ni email.
           </p>
           <p>Pas de mesure d'audience, pas de pixel publicitaire, pas de traceur d'un autre site.</p>
 
           <h2>Avec un compte</h2>
+          <p>
+            Il faut un compte pour voter et pour proposer un visuel. Tes votes y sont rattachés, pour
+            n'en compter qu'un par visuel.
+          </p>
           <p>La connexion passe par Clerk, qui garde :</p>
           <ul>
             <li>ton email, et ton mot de passe si tu en crées un (Clerk ne le stocke que chiffré) ;</li>
@@ -85,11 +94,15 @@ function Privacy() {
             <li>les comptes : Clerk ;</li>
             <li>les votes et les comptes côté site : Convex ;</li>
             <li>les images : Cloudflare R2 ;</li>
-            <li>les emails : Brevo.</li>
+            <li>les emails : Brevo ;</li>
+            <li>
+              les demandes sur tes données : le formulaire Tally, qui nous prévient sur un salon Discord
+              avec ton email et ta demande.
+            </li>
           </ul>
           <p>
-            Clerk, Convex et Cloudflare sont des sociétés américaines : une partie des données peut être
-            traitée hors de l'Union européenne.
+            Clerk, Convex, Cloudflare et Discord sont des sociétés américaines : une partie des données
+            peut être traitée hors de l'Union européenne.
           </p>
 
           <h2>Combien de temps</h2>
