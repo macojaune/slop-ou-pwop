@@ -47,6 +47,11 @@ leurs compteurs : `bunx convex run fixtures:purge` avec la même garde SEED_DEV_
 Pour régénérer les exports, lancer `bunx playwright install chromium --only-shell`
 puis `node seed/capture.mjs`.
 
+## Aperçu de partage et icônes
+
+`bun scripts/apercu.mjs` régénère `public/partage.png`, le favicon et les icônes (Chromium de
+Playwright requis). Si l'image change, augmenter `?v=` dans `src/routes/__root.tsx`.
+
 ## Contrôles et hébergement
 
 ```sh
