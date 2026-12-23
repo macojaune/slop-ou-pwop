@@ -1987,7 +1987,7 @@ dialog.auth {
 .auth .pill {
   justify-content: center;
 }
-.auth .auth-google {
+.auth .auth-sso {
   background: var(--paper);
   color: var(--ink);
   border-color: var(--ink);
