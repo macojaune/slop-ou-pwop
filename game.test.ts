@@ -390,3 +390,58 @@ test("ZIKAK crédite une inscription puis chaque dizaine de votes, même sur plu
     vi.unstubAllGlobals();
   }
 });
+
+async function menus(names: string[]) {
+  const { t, visualId } = await setup();
+  const voter = t.withIdentity({ subject: "player" });
+  await t.run(async (ctx) => {
+    const row = await ctx.db.get(visualId);
+    if (!row) throw Error();
+    const { _id, _creationTime, ...data } = row;
+    for (const [i, businessName] of names.entries()) {
+      await ctx.db.insert("visuals", {
+        ...data,
+        businessName,
+        publishedOnSiteAt: row.publishedOnSiteAt + names.length - i,
+        imageKey: `images/${i}.png`,
+      });
+    }
+  });
+  return { t, voter, gallery: await t.query(api.game.gallery) };
+}
+
+test("le jeu espace quatre menus du même commerce et conserve le choix de la galerie", async () => {
+  const { t, voter, gallery } = await menus(["A", "A", "A", "A", "B", "C"]);
+  const picked = gallery[2]._id;
+  const manual = await voter.query(api.game.deck, { selected: picked });
+  expect(manual.items[0]._id).toBe(picked);
+  expect(manual.items.map((row) => row.businessName)).toEqual(["A", "Test", "A"]);
+  const wrap = await voter.query(api.game.deck, { selected: gallery[3]._id });
+  expect(wrap.items[1]._id).toBe(gallery[0]._id);
+
+  let selected: typeof picked | undefined;
+  for (const [done, expected] of ["A", "B", "A", "C", "A", "Test", "A"].entries()) {
+    const deck = await voter.query(api.game.deck, { selected });
+    expect(deck).toMatchObject({ done, remaining: gallery.length - done });
+    if (selected) expect(deck.items.some((v) => v._id === selected)).toBe(true);
+    const [current] = deck.items;
+    expect(current.businessName).toBe(expected);
+    selected = current._id;
+    await voter.mutation(api.game.vote, { visualId: selected, ai: "no", verdict: null });
+  }
+  expect((await voter.query(api.game.deck, {})).remaining).toBe(0);
+  expect(await t.query(api.game.gallery)).toEqual(gallery.map((v) => ({ ...v, no: 1, total: 1 })));
+});
+
+test("le jeu garde de quoi alterner quand les menus similaires sont les plus anciens", async () => {
+  const { voter, gallery } = await menus(["B", "Test", "Test"]);
+  expect((await voter.query(api.game.deck, {})).items.map((r) => r.businessName)).toEqual([
+    "Test",
+    "B",
+    "Test",
+  ]);
+  await voter.mutation(api.game.vote, { visualId: gallery[0]._id, ai: "no", verdict: null });
+  const deck = await voter.query(api.game.deck, {});
+  expect(deck.remaining).toBe(3);
+  expect(deck.items.slice(0, 3)).toEqual(gallery.slice(1));
+});

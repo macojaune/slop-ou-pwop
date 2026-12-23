@@ -171,25 +171,69 @@ async function historyFor(ctx: ReadContext) {
     .withIndex("account", (q) => q.eq("subject", identity.subject))
     .collect();
 }
+function business(row: Visual) {
+  return row.businessName.trim().toLowerCase();
+}
+
+function voteOrder(rows: Visual[], previous?: Visual) {
+  // Si un commerce est majoritaire, commencer par lui permet de garder
+  // assez de cartes des autres commerces pour séparer les siennes.
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const name = business(row);
+    const count = (counts.get(name) ?? 0) + 1;
+    counts.set(name, count);
+    if (count > rows.length / 2) {
+      rows = rows.filter((r) => business(r) === name).concat(rows.filter((r) => business(r) !== name));
+      break;
+    }
+  }
+
+  // Les cartes mises de côté appartiennent toutes au même commerce.
+  // En reprendre une dès qu'un autre commerce s'intercale.
+  const ordered: Visual[] = [];
+  const deferred: Visual[] = [];
+  let avoid = previous && business(previous);
+  let cursor = 0;
+  for (const row of rows) {
+    const name = business(row);
+    if (name === avoid) {
+      deferred.push(row);
+      continue;
+    }
+    ordered.push(row);
+    if (cursor < deferred.length) ordered.push(deferred[cursor++]);
+    else avoid = name;
+  }
+  return ordered.concat(deferred.slice(cursor));
+}
+
 export const deck = query({
   args: { selected: filter },
   handler: async (ctx, { selected }) => {
     const history = await historyFor(ctx);
     const voted = new Set(history.map((v) => v.visualId));
     const rows = await published(ctx).collect();
-    const next = rows.filter((r) => !voted.has(r._id));
+    const last = history.sort((a, b) => b._creationTime - a._creationTime)[0];
+    const previous = rows.find((r) => r._id === last?.visualId);
+    const next = voteOrder(
+      rows.filter((r) => !voted.has(r._id)),
+      previous,
+    );
     const pos = Math.max(
       0,
       next.findIndex((r) => r._id === selected),
     );
-    const upcoming = next.slice(pos, pos + 3).concat(next.slice(0, Math.max(0, 3 - next.length + pos)));
-    const last = history.sort((a, b) => b._creationTime - a._creationTime)[0];
+    const upcoming = next.slice(pos, pos + 3);
+    const items = new Set([...upcoming, ...next.slice(0, 3 - upcoming.length)]);
+    // Garder le résultat précédent et la carte en cours d'animation.
+    if (previous) items.add(previous);
+    const current = rows.find((r) => r._id === selected);
+    if (current) items.add(current);
     return {
       remaining: next.length,
       done: rows.length - next.length,
-      items: rows
-        .filter((r) => upcoming.includes(r) || r._id === selected || r._id === last?.visualId)
-        .map(card),
+      items: Array.from(items, card),
     };
   },
 });
