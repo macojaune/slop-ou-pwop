@@ -11,6 +11,7 @@ Deux environnements, sans DEMO. Depuis le 19 décembre 2026, le site public est 
 | API admin (`SLOP_API_URL`) | https://small-boar-297.convex.site | https://quaint-terrier-362.convex.site |
 | Clerk | instance production, domaine `slop.marvinl.com` (`clerk.slop.marvinl.com`) | instance development |
 | Google OAuth | client du projet GCP `slop-ou-pwop` | identifiants partagés de Clerk |
+| Apple OAuth | Services ID `com.marvinl.slop.web`, équipe Apple perso de Marvin | identifiants partagés de Clerk |
 | Images R2 | bucket `slop-ou-pwop-dev-media`, encore partagé avec DEV | même bucket |
 | ZIKAK | coupé tant qu'aucun client PROD n'existe | client `slop-ou-pwop-dev` |
 

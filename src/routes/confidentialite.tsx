@@ -59,6 +59,10 @@ function Privacy() {
           <ul>
             <li>ton email, et ton mot de passe si tu en crées un (Clerk ne le stocke que chiffré) ;</li>
             <li>avec Google : ton nom, ton email et ta photo de profil Google ;</li>
+            <li>
+              avec Apple : ton nom et ton email, ou l'adresse relais créée par Apple si tu masques la
+              tienne ;
+            </li>
             <li>les cookies de session qui te gardent connecté.</li>
           </ul>
           <p>De notre côté, la base du site (Convex) garde :</p>
