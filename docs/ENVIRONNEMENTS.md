@@ -13,7 +13,7 @@ Deux environnements, sans DEMO. Depuis le 19 décembre 2026, le site public est 
 | Google OAuth | client du projet GCP `slop-ou-pwop` | identifiants partagés de Clerk |
 | Apple OAuth | Services ID `com.marvinl.slop.web`, équipe Apple perso de Marvin | identifiants partagés de Clerk |
 | Images R2 | bucket `slop-ou-pwop-dev-media`, encore partagé avec DEV | même bucket |
-| ZIKAK | coupé tant qu'aucun client PROD n'existe | client `slop-ou-pwop-dev` |
+| ZIKAK | actif depuis le 23/12/2026, client `slop-ou-pwop-prod` | client `slop-ou-pwop-dev` |
 
 Chaque push sur la branche redéploie le front de l'app Coolify correspondante. Les
 fonctions Convex ne sont pas publiées par le build : il faut les pousser à la main.
@@ -34,7 +34,10 @@ le second avant tout commit.
 3. Attendre la fin du déploiement Coolify de `slop-ou-pwop`, vérifier le commit servi et
    le parcours concerné sur https://slop.marvinl.com.
 
-Les variables Convex PROD reprennent celles de DEV, sauf ZIKAK et les variables propres
+Les deux environnements écrivent dans la même instance ZIKAK (`api-zikak-dev.marvinl.com`) :
+malgré son nom, elle porte les vraies données et deviendra la PROD de ZIKAK.
+
+Les variables Convex PROD reprennent celles de DEV, sauf le jeton ZIKAK et les variables propres
 à chaque instance Clerk. Ne jamais copier des données DEV vers la PROD.
 
 `auth.config.ts` lit `CLERK_JWT_ISSUER_DOMAIN` au moment de la publication : après un

@@ -87,16 +87,19 @@ programme jusqu’à 100 synchronisations. Même opération dans la modération.
 
 ## ZIKAK
 
-Désactivé par défaut. Aucun rattrapage des votes antérieurs à l’activation.
+Désactivé par défaut, actif en DEV et en PROD. Aucun rattrapage des votes antérieurs à l’activation.
+Les comptes antérieurs reçoivent leur bonus d’inscription, une seule fois, avec
+`bunx convex run zikak:creditAccounts '{"dryRun": true}'` puis `false` (`--prod` pour la PROD).
 Vérifier la cible, la base et ZIKAK_INTEGRATION_ENVIRONMENT=dev côté API ZIKAK.
 Ajouter dans le tableau ZIKAK_INTEGRATION_CLIENTS, en conservant Scolo, un objet
-avec application_id `slop-ou-pwop-dev`, environment `dev` et token dédié
+avec application_id `slop-ou-pwop-dev` et environment `dev`, ou `slop-ou-pwop-prod`
+et `prod`, et un token dédié
 (aléatoire, 32 octets minimum en hex ou base64url, transmis en privé). Redémarrer
 l’API et vérifier son état. Ne jamais réutiliser le jeton métier ou celui de Scolo.
 
-Sur Convex DEV, définir CLERK_SECRET_KEY, ZIKAK_API_ORIGIN (origine HTTPS seule)
+Sur le Convex visé (`--prod` pour la PROD), définir CLERK_SECRET_KEY, ZIKAK_API_ORIGIN (origine HTTPS seule)
 et ZIKAK_INTEGRATION_TOKEN. Activer ensuite ZIKAK_SYNC_ENABLED=true.
-Chaque nouveau compte Slop ou Pwòp reçoit 3 ZIKAK une seule fois, indépendamment
+Chaque nouveau compte Slop ou Pwòp reçoit 5 ZIKAK une seule fois, indépendamment
 des bonus des autres projets. Chaque tranche de 10 votes uniques finalisés rapporte
 1 ZIKAK supplémentaire, sans plafond ni remise à zéro. Seules les inscriptions et
 les votes effectués pendant l’activation comptent. Les références sont immuables,

@@ -6,7 +6,7 @@ import { verifiedEmails } from "./identity";
 
 const self = anyApi.zikak;
 const id = v.id("rewards");
-const rules = { signupPoints: 3, votesPerBonus: 10, bonusPoints: 1, dailyCap: null };
+const rules = { signupPoints: 5, votesPerBonus: 10, bonusPoints: 1, dailyCap: null };
 function config() {
   const origin = process.env.ZIKAK_API_ORIGIN?.replace(/\/$/, "");
   const token = process.env.ZIKAK_INTEGRATION_TOKEN;
@@ -160,6 +160,18 @@ async function retry(ctx: Context) {
   for (const r of rows) await ctx.scheduler.runAfter(0, self.send, { id: r._id });
   return { scheduled: rows.length };
 }
+/** Crédite les comptes créés avant l'activation, une seule fois. Leurs votes passés ne comptent pas. */
+export const creditAccounts = internalMutation({
+  args: { dryRun: v.boolean() },
+  handler: async (ctx, { dryRun }) => {
+    if (!config().enabled) return { enabled: false, credited: 0 };
+    const rewards = await ctx.db.query("rewards").collect();
+    const welcomed = new Set(rewards.filter((r) => r.kind === "welcome").map((r) => r.subject));
+    const users = (await ctx.db.query("users").collect()).filter((u) => !welcomed.has(u.subject));
+    if (!dryRun) for (const user of users) await welcome(ctx, user);
+    return { enabled: true, dryRun, credited: users.length };
+  },
+});
 export const status = query({
   args: {},
   handler: async (ctx) => {
