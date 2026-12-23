@@ -1,6 +1,6 @@
 import limiter from "@convex-dev/rate-limiter/test";
 import counter from "@convex-dev/sharded-counter/test";
-import { makeFunctionReference } from "convex/server";
+import { anyApi, makeFunctionReference } from "convex/server";
 import { convexTest } from "convex-test";
 import { expect, test, vi } from "vitest";
 import schema from "./convex/schema";
@@ -221,7 +221,7 @@ test("ZIKAK distingue la configuration de l'activation sans exposer de secrets",
     expect(await admin.query(api.zikak.status)).toEqual({
       configured: true,
       enabled: false,
-      signupPoints: 3,
+      signupPoints: 5,
       votesPerBonus: 10,
       bonusPoints: 1,
       dailyCap: null,
@@ -348,7 +348,7 @@ test("ZIKAK crédite une inscription puis chaque dizaine de votes, même sur plu
     await voter.mutation(api.game.register);
     await voter.mutation(api.game.register);
     await t.finishAllScheduledFunctions(vi.runAllTimers);
-    expect(posts).toMatchObject([{ reason: "welcome", reference: "welcome-fixture-voter", amount: 3 }]);
+    expect(posts).toMatchObject([{ reason: "welcome", reference: "welcome-fixture-voter", amount: 5 }]);
     for (const visualId of ids.slice(0, 9)) await voter.mutation(api.game.vote, { ...vote, visualId });
     await expect(voter.mutation(api.game.vote, vote)).rejects.toThrow(/Déjà/);
     await expect(
@@ -365,7 +365,7 @@ test("ZIKAK crédite une inscription puis chaque dizaine de votes, même sur plu
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     const rows = await movements();
     expect(rows.map((r) => [r.kind, r.amount, r.state])).toEqual([
-      ["welcome", 3, "sent"],
+      ["welcome", 5, "sent"],
       ["vote_bonus", 1, "sent"],
       ["vote_bonus", 1, "sent"],
     ]);
@@ -382,8 +382,19 @@ test("ZIKAK crédite une inscription puis chaque dizaine de votes, même sur plu
     }
     const credits = await movements();
     expect(credits).toHaveLength(22);
-    expect(credits.reduce((sum, row) => sum + row.amount, 0)).toBe(24);
+    expect(credits.reduce((sum, row) => sum + row.amount, 0)).toBe(26);
     expect(await admin.mutation(api.zikak.restart)).toEqual({ scheduled: 0 });
+    // Les comptes antérieurs à l'activation reçoivent leur bonus une fois, sans leurs anciens votes.
+    const credit = (dryRun: boolean) => t.mutation(anyApi.zikak.creditAccounts, { dryRun });
+    expect(await credit(true)).toMatchObject({ credited: 2 });
+    expect(await movements()).toHaveLength(22);
+    expect(await credit(false)).toMatchObject({ credited: 2 });
+    expect(await credit(false)).toMatchObject({ credited: 0 });
+    const added = (await movements()).slice(22);
+    expect(added.map((r) => [r.subject, r.kind, r.amount])).toEqual([
+      ["visitor", "welcome", 5],
+      ["before", "welcome", 5],
+    ]);
   } finally {
     vi.useRealTimers();
     vi.unstubAllEnvs();
