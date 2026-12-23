@@ -80,10 +80,10 @@ function Privacy() {
             email.
           </p>
 
-          <h2>Les points ZIKAK</h2>
+          <h2>Les ZIKAK</h2>
           <p>
-            Quand le programme est actif, ton email vérifié est transmis à ZIKAK pour créditer tes points
-            sur ton compte ZIKAK, avec le nombre de points et leur motif (inscription, votes).
+            Quand le programme est actif, ton email vérifié est transmis à ZIKAK pour créditer tes ZIKAK
+            sur ton compte, avec leur nombre et leur motif (inscription, votes).
           </p>
 
           <h2>Les demandes de retrait</h2>
