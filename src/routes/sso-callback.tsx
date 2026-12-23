@@ -13,7 +13,7 @@ function go(url: string) {
   window.location.replace(url);
 }
 
-/** Retour de Google : Clerk termine la connexion puis on revient où on était. */
+/** Retour de Google ou d'Apple : Clerk termine la connexion puis on revient où on était. */
 function Callback() {
   return (
     <ClerkRoot>

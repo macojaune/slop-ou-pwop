@@ -2,7 +2,7 @@ import { frFR } from "@clerk/localizations";
 import { ClerkProvider } from "@clerk/react";
 import type { ReactNode } from "react";
 
-/** Fournisseur Clerk commun à l'accueil et au retour Google. */
+/** Fournisseur Clerk commun à l'accueil et au retour Google ou Apple. */
 export function ClerkRoot({ children }: { children: ReactNode }) {
   return (
     <ClerkProvider
