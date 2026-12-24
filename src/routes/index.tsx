@@ -1,13 +1,14 @@
-import { UserButton, useAuth } from "@clerk/react";
+import { UserButton, useAuth, useSignUp } from "@clerk/react";
 import { convexQuery } from "@convex-dev/react-query";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery as live, useAction, useConvex, useConvexAuth, useMutation } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { taxonomy } from "../../convex/schema";
 import { Login, takeNewsChoice } from "../Auth";
 import { api, type Item, type Vote } from "../api";
+import { finishSSO, outbound, track } from "../audience";
 import { ClerkRoot } from "../Clerk";
 import { Explanation } from "../Explanation";
 import { Loader } from "../Fallback";
@@ -31,6 +32,7 @@ const filters = { sector: "Secteur", occasion: "Occasion", territory: "Territoir
 type Search = { page?: number } & Partial<Record<keyof typeof filters | "q" | "sort", string>>;
 export const Route = createFileRoute("/")({
   ssr: false,
+  errorComponent: LoadFailure,
   validateSearch: (s): Search => ({
     page: Number.isSafeInteger(s.page) && Number(s.page) > 1 ? Number(s.page) : undefined,
     ...Object.fromEntries(
@@ -41,6 +43,10 @@ export const Route = createFileRoute("/")({
   }),
   component: Home,
 });
+function LoadFailure() {
+  useEffect(() => track({ name: "play_error", data: { step: "load" } }), []);
+  return <p role="alert">Impossible de charger les visuels.</p>;
+}
 function deviceId() {
   const valid = (id: string | null | undefined) =>
     id && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id) ? id : null;
@@ -65,7 +71,11 @@ function Home() {
 }
 function Site() {
   const { isAuthenticated } = useConvexAuth();
-  const { userId } = useAuth();
+  const { userId, sessionId, isLoaded } = useAuth();
+  const { signUp } = useSignUp();
+  useEffect(() => {
+    if (isLoaded) finishSSO(!!userId, !!sessionId && signUp.createdSessionId === sessionId);
+  }, [isLoaded, userId, sessionId, signUp]);
   const register = useMutation(api.game.register);
   const subscribe = useAction(api.news.change);
   useEffect(() => {
@@ -94,7 +104,7 @@ function Site() {
     setTarget(id);
     dialog.current?.showModal();
   }
-  if (stats.error) return <p role="alert">Impossible de charger les visuels.</p>;
+  if (stats.error) return <LoadFailure />;
   if (!stats.data || !gallery || !history) return <Loader />;
   const items = gallery.items;
   return (
@@ -167,7 +177,12 @@ function Site() {
         <div className="wrap">
           <p className="signature">
             {signature}{" "}
-            <a href="https://marvinl.com" target="_blank" rel="noreferrer">
+            <a
+              href="https://marvinl.com"
+              target="_blank"
+              rel="noreferrer"
+              onClick={outbound("macojaune")}
+            >
               macojaune ↗
             </a>
           </p>
@@ -181,7 +196,15 @@ function Site() {
             <button type="button" onClick={() => withdraw()}>
               Demander un retrait
             </button>
-            <a href="/confidentialite">Confidentialité</a>
+            <Link to="/confidentialite">Confidentialité</Link>
+            <a
+              href="https://macojaune.com/macomisyon"
+              target="_blank"
+              rel="noreferrer"
+              onClick={outbound("macomisyon")}
+            >
+              Maco’misyon ↗
+            </a>
           </div>
           <p className="ethics">
             Chaque visuel est crédité et relié à sa publication. Les résultats sont l'avis des votants,
@@ -393,7 +416,7 @@ function Gallery({ mine, pick }: { mine: Vote[]; pick: (id: string) => void }) {
                 <div className="top">
                   <span className="tag">{v.occasion}</span>
                   <div className="fx">
-                    <Zoomable lazy src={v.image} alt={v.text || v.businessName} />
+                    <Zoomable from="gallery" src={v.image} alt={v.text || v.businessName} />
                   </div>
                 </div>
                 <div className="bd">

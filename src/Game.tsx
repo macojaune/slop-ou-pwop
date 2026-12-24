@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Item, Vote } from "./api";
+import { outbound, track, trackVote } from "./audience";
 import { Zoomable } from "./Zoom";
 
 export function plural(count: number, word: string) {
@@ -14,7 +15,7 @@ export function Source({ item }: { item: Item }) {
   return item.fixture ? (
     <>{item.accountHandle} · fictif</>
   ) : (
-    <a href={item.sourceUrl} target="_blank" rel="noreferrer">
+    <a href={item.sourceUrl} target="_blank" rel="noreferrer" onClick={outbound("source")}>
       {item.accountHandle} ↗
     </a>
   );
@@ -138,6 +139,7 @@ export function Game({ login, progress, items, mine, selected, select, save, wit
     setError("");
     try {
       await save(v);
+      setTimeout(() => trackVote(v), 0);
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
         await new Promise((r) => setTimeout(r, 370));
       setLast(v);
@@ -145,6 +147,7 @@ export function Game({ login, progress, items, mine, selected, select, save, wit
       select(undefined);
     } catch {
       setError("Vote impossible. Réessaie.");
+      track({ name: "play_error", data: { step: "vote" } });
     } finally {
       send(undefined);
     }
@@ -191,7 +194,7 @@ export function Game({ login, progress, items, mine, selected, select, save, wit
                 key={item._id}
                 className={`fx cur ${sending ? (sending.verdict === "slop" ? "out-l" : "out-r") : "in"}`}
               >
-                <Zoomable src={item.image} alt={item.text || item.businessName} />
+                <Zoomable from="game" src={item.image} alt={item.text || item.businessName} />
               </div>
             </div>
             <div className="box vpanel">

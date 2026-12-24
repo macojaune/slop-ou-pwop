@@ -1,5 +1,6 @@
 import { useSignIn, useSignUp } from "@clerk/react";
 import { type FormEvent, useRef, useState } from "react";
+import { markSSO, track } from "./audience";
 import { consent, privacy } from "./consent";
 
 const NEWS = "pwop-news";
@@ -96,6 +97,8 @@ function AuthForm({ close }: { close: () => void }) {
       await task();
     } catch (e) {
       setError(explain(e));
+      markSSO(null);
+      track({ name: "play_error", data: { step: "auth" } });
     } finally {
       setBusy(false);
     }
@@ -108,6 +111,8 @@ function AuthForm({ close }: { close: () => void }) {
     keepNewsChoice(news);
     return run(async () => {
       sessionStorage.setItem(BACK, location.pathname + location.search + location.hash);
+      markSSO("pending");
+      track({ name: "auth_start", data: { method: "sso" } });
       fail(
         await signIn.sso({
           strategy,
@@ -122,10 +127,12 @@ function AuthForm({ close }: { close: () => void }) {
     e.preventDefault();
     keepNewsChoice(news);
     return run(async () => {
+      track({ name: "auth_start", data: { method: "email" } });
       const found = await signIn.create({ identifier: email.trim() });
       if (found.error) {
         if (codeOf(found.error) !== "form_identifier_not_found") throw found.error;
         // Pas encore de compte : on le crée avec la même adresse.
+        track({ name: "signup_start", data: { method: "email" } });
         fail(await signUp.create({ emailAddress: email.trim(), unsafeMetadata: { newsletter: news } }));
         fail(await signUp.verifications.sendEmailCode());
         setMode("up");
@@ -145,11 +152,13 @@ function AuthForm({ close }: { close: () => void }) {
         fail(await signIn.emailCode.verifyCode({ code: code.trim() }));
         if (signIn.status !== "complete") throw new Error("incomplete");
         fail(await signIn.finalize());
+        track({ name: "login", data: { method: "email" } });
         return close();
       }
       fail(await signUp.verifications.verifyEmailCode({ code: code.trim() }));
       if (signUp.status === "complete") {
         fail(await signUp.finalize());
+        track({ name: "signup_complete", data: { method: "email" } });
         return close();
       }
       if (signUp.missingFields.includes("password")) return setStep("password");
@@ -163,6 +172,7 @@ function AuthForm({ close }: { close: () => void }) {
       fail(await signUp.update({ password }));
       if (signUp.status !== "complete") throw new Error("incomplete");
       fail(await signUp.finalize());
+      track({ name: "signup_complete", data: { method: "email" } });
       close();
     });
   }

@@ -1,5 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { createRootRouteWithContext, HeadContent, Scripts } from "@tanstack/react-router";
+import { createRootRouteWithContext, HeadContent, Scripts, useLocation } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { pageView } from "../audience";
 import { Missing } from "../Fallback";
 import css from "../styles.css?url";
 
@@ -8,6 +10,12 @@ const image = "https://slop.marvinl.com/partage.png?v=1";
 const title = "Slop ou Pwòp";
 const description =
   "C'est de l'IA ? Pwòp ou slop ? À toi de voter sur les flyers, menus et posts de commerces en Guadeloupe et Martinique.";
+
+function Audience() {
+  const path = useLocation({ select: (location) => location.pathname });
+  useEffect(() => pageView(path), [path]);
+  return null;
+}
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
@@ -43,6 +51,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         <HeadContent />
       </head>
       <body className="dots">
+        <Audience />
         {children}
         <Scripts />
       </body>

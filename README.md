@@ -8,7 +8,8 @@ Les résultats expriment les avis de la foule. [Passation](docs/HANDOFF.md) et
 
 Bun 1.4 et Node 22.15+ ou 24. Installer avec `bun install --frozen-lockfile`.
 Copier les trois variables locales de [.env.example](.env.example) dans `.env.local`.
-Les deux variables VITE sont publiques. Les autres paramètres serveur restent chez Convex.
+Les variables VITE sont publiques. Les deux variables Umami sont facultatives.
+Voir [la mesure d'audience](docs/AUDIENCE.md). Les paramètres serveur restent chez Convex.
 
 1. Après autorisation de déployer le backend, lancer `bunx convex dev` et choisir un projet
    Convex Cloud dédié. Confirmer la cible personnelle DEV. Cette commande synchronise les
@@ -64,7 +65,7 @@ node .output/server/index.mjs
 
 Vitest et convex-test exercent les fonctions et leurs composants en mémoire. La recette
 connectée exige les vrais services. Le Dockerfile compile TanStack Start avec Nitro pour
-Node, écoute sur 3000 et attend les deux VITE comme arguments de build. Develop (DEV) et main
+Node, écoute sur 3000 et attend les variables VITE comme arguments de build. Develop (DEV) et main
 (PROD) ont chacun leur app, leur base Convex et leur domaine : voir
 [docs/ENVIRONNEMENTS.md](docs/ENVIRONNEMENTS.md). Le build ne publie aucune fonction Convex. Ne jamais configurer SEED_DEV_URL en production.
 

@@ -1,6 +1,11 @@
+import { useEffect, useRef } from "react";
+import { observeView } from "./audience";
+
 export function Explanation() {
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => observeView(section.current, "explanation_view"), []);
   return (
-    <section id="comment" className="altsec">
+    <section id="comment" className="altsec" ref={section}>
       <div className="wrap">
         <h2 className="t h2">
           Comment <em>ça marche ?</em>

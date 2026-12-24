@@ -926,7 +926,8 @@ footer .logo em {
 }
 .footer-links {
   display: flex;
-  gap: 28px;
+  flex-wrap: wrap;
+  gap: 0 28px;
 }
 .footer-links a {
   display: flex;

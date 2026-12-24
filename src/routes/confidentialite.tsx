@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { outbound } from "../audience";
 
 const form = "https://tally.so/r/X5GP1j";
 
@@ -20,18 +21,18 @@ function Privacy() {
     <>
       <header>
         <div className="wrap">
-          <a className="logo t" href="/">
+          <Link className="logo t" to="/">
             Slop <em>ou Pwòp</em>
-          </a>
+          </Link>
           <nav>
-            <a href="/">← Retour aux visuels</a>
+            <Link to="/">← Retour aux visuels</Link>
           </nav>
         </div>
       </header>
       <main className="wrap privacy">
         <article className="box">
           <h1 className="t">Tes données</h1>
-          <p className="privacy-date">Mise à jour le 22 décembre 2026</p>
+          <p className="privacy-date">Mise à jour le 24 décembre 2026</p>
           <p>
             Slop ou Pwòp est un projet perso de macojaune, sans pub et sans revente de données. Cette
             page dit ce qu'on garde, pourquoi, et comment le faire corriger ou effacer.
@@ -48,7 +49,42 @@ function Privacy() {
             Au tout début du site, on votait sans compte. Ces votes restent comptés dans les résultats,
             rattachés à une empreinte de cet identifiant, sans nom ni email.
           </p>
-          <p>Pas de mesure d'audience, pas de pixel publicitaire, pas de traceur d'un autre site.</p>
+
+          <h2>La mesure d'audience</h2>
+          <p>
+            On utilise Umami sur notre serveur pour compter les visites de l'accueil, de cette page et
+            des pages introuvables. On mesure aussi les étapes du jeu et les erreurs qui bloquent la
+            connexion, le chargement ou le vote.
+          </p>
+          <ul>
+            <li>
+              Le premier visuel vu dans le jeu, les agrandissements dans le jeu ou la galerie et
+              l'affichage de « Comment ça marche ».
+            </li>
+            <li>
+              Chaque vote enregistré, avec ta réponse sur l'IA et ton verdict éventuel, puis les passages
+              à 1, 5, 10 et 25 votes dans l'onglet.
+            </li>
+            <li>
+              Les tentatives de connexion, les inscriptions commencées ou terminées et les connexions
+              réussies, par email ou via un autre service.
+            </li>
+            <li>
+              Les propositions reçues (image, lien ou les deux) et les clics vers d'autres sites, dont
+              Maco’misyon. On compte le type de destination, sans envoyer le lien.
+            </li>
+          </ul>
+          <p>
+            Umami reçoit le domaine et la page, sans recherche, filtre, ancre ni adresse de provenance.
+            On ne lui envoie ni ton email, ni ton pseudo, ni ton identifiant de compte, ni le contenu des
+            formulaires. La mesure est indépendante de ton choix pour les emails.
+          </p>
+          <p>
+            Aucun cookie de mesure. Pour compter les étapes une seule fois, ton navigateur garde dans
+            l'onglet le nombre de votes, si tu as vu le premier visuel et, le temps du retour de Google
+            ou Apple, l'étape de connexion. Si ton navigateur active « Ne pas me pister » ou Global
+            Privacy Control, la mesure reste désactivée.
+          </p>
 
           <h2>Avec un compte</h2>
           <p>
@@ -122,13 +158,24 @@ function Privacy() {
             récupérer. Passe par le formulaire, on répond par email dans un délai d'un mois au plus.
           </p>
           <p>
-            <a className="pill dark" href={form} target="_blank" rel="noreferrer">
+            <a
+              className="pill dark"
+              href={form}
+              target="_blank"
+              rel="noreferrer"
+              onClick={outbound("privacy_form")}
+            >
               Faire une demande sur mes données ↗
             </a>
           </p>
           <p>
             Si la réponse ne te va pas, tu peux saisir la{" "}
-            <a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noreferrer">
+            <a
+              href="https://www.cnil.fr/fr/plaintes"
+              target="_blank"
+              rel="noreferrer"
+              onClick={outbound("cnil")}
+            >
               CNIL ↗
             </a>
             .
