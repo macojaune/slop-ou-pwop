@@ -3,6 +3,7 @@ import { act, createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Item, Vote } from "./src/api";
+import * as audience from "./src/audience";
 import { Game, plural } from "./src/Game";
 
 const save = vi.fn<(vote: Vote) => void>();
@@ -53,6 +54,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => root.unmount());
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   save.mockClear();
 });
 
@@ -97,6 +99,24 @@ test("Je sais pas peut être changé avant de voter", async () => {
   await click("Je sais pas");
   await click("Pwòp");
   expect(save).toHaveBeenCalledExactlyOnceWith({ visualId: "A", ai: "unsure", verdict: "pwop" });
+});
+
+test("seul un vote confirmé compte, même après un refus puis une nouvelle tentative", async () => {
+  const votes = vi.spyOn(audience, "trackVote");
+  const events = vi.spyOn(audience, "track");
+  save.mockImplementationOnce(() => {
+    throw Error("détail confidentiel");
+  });
+  await click("Je sais pas");
+  await click("Pwòp");
+  expect(read('[role="alert"]')).toContain("Vote impossible");
+  expect(events).toHaveBeenCalledExactlyOnceWith({ name: "play_error", data: { step: "vote" } });
+  expect(votes).not.toHaveBeenCalled();
+  await click("Pwòp");
+  expect(read(".vname")).toBe("B");
+  await vi.waitFor(() =>
+    expect(votes).toHaveBeenCalledExactlyOnceWith({ visualId: "A", ai: "unsure", verdict: "pwop" }),
+  );
 });
 
 test("le compteur de votes accorde le nom", () => {

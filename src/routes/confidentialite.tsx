@@ -80,6 +80,12 @@ function Privacy() {
             formulaires. La mesure est indépendante de ton choix pour les emails.
           </p>
           <p>
+            Pour distinguer les visites, Umami utilise l'adresse IP de la connexion et les informations
+            du navigateur. Les statistiques indiquent le navigateur, le système, le type d'appareil et
+            une localisation approximative (pays, parfois région ou ville). L'adresse IP elle-même ne
+            figure pas dans ces statistiques.
+          </p>
+          <p>
             Aucun cookie de mesure. Pour compter les étapes une seule fois, ton navigateur garde dans
             l'onglet le nombre de votes, si tu as vu le premier visuel et, le temps du retour de Google
             ou Apple, l'étape de connexion. Si ton navigateur active « Ne pas me pister » ou Global

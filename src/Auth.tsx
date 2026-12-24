@@ -127,6 +127,7 @@ function AuthForm({ close }: { close: () => void }) {
     e.preventDefault();
     keepNewsChoice(news);
     return run(async () => {
+      markSSO(null);
       track({ name: "auth_start", data: { method: "email" } });
       const found = await signIn.create({ identifier: email.trim() });
       if (found.error) {

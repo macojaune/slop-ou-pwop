@@ -1,4 +1,4 @@
-import { UserButton, useAuth, useSignUp } from "@clerk/react";
+import { UserButton, useAuth, useClerk } from "@clerk/react";
 import { convexQuery } from "@convex-dev/react-query";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -72,10 +72,11 @@ function Home() {
 function Site() {
   const { isAuthenticated } = useConvexAuth();
   const { userId, sessionId, isLoaded } = useAuth();
-  const { signUp } = useSignUp();
+  const clerk = useClerk();
   useEffect(() => {
-    if (isLoaded) finishSSO(!!userId, !!sessionId && signUp.createdSessionId === sessionId);
-  }, [isLoaded, userId, sessionId, signUp]);
+    if (isLoaded)
+      finishSSO(!!userId, !!sessionId && clerk.client?.signUp?.createdSessionId === sessionId);
+  }, [isLoaded, userId, sessionId, clerk]);
   const register = useMutation(api.game.register);
   const subscribe = useAction(api.news.change);
   useEffect(() => {

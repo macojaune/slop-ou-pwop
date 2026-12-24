@@ -28,6 +28,9 @@ par hôte exact, `dev-slop.marvinl.com` pour DEV ou `slop.marvinl.com` pour PROD
 Le suivi automatique est désactivé. Les changements de recherche, filtre, tri, pagination et
 ancre ne comptent pas comme pages. Pas de mesure sur l'admin ni sur le retour OAuth. Aucun titre,
 texte libre, identifiant utilisateur, URL source, paramètre ou message d'erreur n'est envoyé.
+Le [collecteur Umami 3.0.3](https://github.com/umami-software/umami/blob/v3.0.3/src/app/api/send/route.ts#L108-L155)
+déduit du trafic HTTP le navigateur, le système, l'appareil et la localisation approximative.
+La session d'onglet du jeu est distincte de la visite calculée par Umami.
 Le choix newsletter reste indépendant. Do Not Track, Global Privacy Control et `umami.disabled`
 désactivent la mesure.
 
