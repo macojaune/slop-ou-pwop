@@ -1,5 +1,5 @@
 import { anyApi, internalActionGeneric } from "convex/server";
-import { type GenericId, v } from "convex/values";
+import { ConvexError, type GenericId, v } from "convex/values";
 import { requireAdmin } from "./admin";
 import { type Context, internalMutation, internalQuery, mutation, query, type ReadContext } from "./db";
 import { verifiedEmails } from "./identity";
@@ -16,6 +16,51 @@ function config() {
   return { configured, enabled, origin, token };
 }
 type Player = { subject: string; _id: GenericId<"users">; zikakVotes?: number };
+
+function rewardRules() {
+  const { signupPoints, votesPerBonus, bonusPoints } = rules;
+  return { signupPoints, votesPerBonus, bonusPoints };
+}
+
+export function publicRewards() {
+  return config().enabled ? rewardRules() : null;
+}
+
+function willRetry(state: string, attempts: number) {
+  return (state === "retry" || state === "identity_unresolved") && attempts <= 6;
+}
+
+/** Gains confirmés sur ce jeu uniquement. La lecture ne crée ni compte ni crédit. */
+export const mine = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new ConvexError("Connexion requise.");
+    const user = await ctx.db
+      .query("users")
+      .withIndex("subject", (q) => q.eq("subject", identity.subject))
+      .unique();
+    const totals = { earned: 0, pending: 0, blocked: 0 };
+    if (user) {
+      const rewards = await ctx.db
+        .query("rewards")
+        .withIndex("account", (q) => q.eq("subject", identity.subject).eq("userId", user._id))
+        .collect();
+      for (const { state, amount, attempt } of rewards) {
+        if (state === "sent") totals.earned += amount;
+        else if (state === "pending" || willRetry(state, attempt)) totals.pending += amount;
+        else totals.blocked += amount;
+      }
+    }
+    const { votesPerBonus } = rules;
+    return {
+      enabled: config().enabled,
+      ...totals,
+      ...rewardRules(),
+      votesToBonus: votesPerBonus - ((user?.zikakVotes ?? 0) % votesPerBonus),
+    };
+  },
+});
 
 export async function welcome(ctx: Context, user: Player) {
   if (config().enabled) await enqueue(ctx, user, { kind: "welcome" });
@@ -61,7 +106,7 @@ export const complete = internalMutation({
     if (!row || row.state === "sent") return;
     await ctx.db.patch(id, { state, receipt, lease: undefined, attempt: row.attempt + 1 });
     await ctx.db.patch(row.userId, { zikak: state });
-    if ((state === "retry" || state === "identity_unresolved") && row.attempt < 6)
+    if (willRetry(state, row.attempt + 1))
       await ctx.scheduler.runAfter(30000 * 2 ** row.attempt, self.send, { id });
   },
 });

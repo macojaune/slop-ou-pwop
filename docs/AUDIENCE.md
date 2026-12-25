@@ -17,6 +17,8 @@ par hôte exact, `dev-slop.marvinl.com` pour DEV ou `slop.marvinl.com` pour PROD
 | `first_image` | Première carte du jeu chargée et visible à 25 % dans l'onglet actif, une fois par session d'onglet. |
 | `vote` | Après succès de Convex. `ai` vaut `yes`, `no` ou `unsure`. `verdict` vaut `slop`, `pwop` ou `none` pour Non. |
 | `vote_milestone` | `count` à 1, 5, 10 et 25 votes confirmés dans la session d'onglet, rechargements inclus. |
+| `zikak_view` | Total positif confirmé visible à 25 % dans l'onglet actif. Une fois par affichage du jeu puis à chaque changement de total visible. Aucun montant ni identifiant. |
+| `share` | `method` vaut `native` quand le partage système aboutit ou `copy` quand le lien est copié dans le presse-papiers. Aucune mesure en cas d'annulation ou de copie manuelle. |
 | `explanation_view` | Section « Comment ça marche » visible à 25 %, une fois par affichage de l'accueil. |
 | `auth_start` | Envoi du formulaire ou départ chez un fournisseur. `method` vaut `email` ou `sso` pour tous les événements de compte. |
 | `signup_start`, `signup_complete`, `login` | Inscription identifiée par Clerk, puis inscription finalisée ou connexion réussie à un compte existant. En SSO, la distinction est connue au retour. Aucune session restaurée ne compte comme connexion. |
@@ -34,5 +36,5 @@ La session d'onglet du jeu est distincte de la visite calculée par Umami.
 Le choix newsletter reste indépendant. Do Not Track, Global Privacy Control et `umami.disabled`
 désactivent la mesure.
 
-Il n'y a pas de bouton de partage, de fil d'actualités ni d'affichage des gains ZIKAK dans le
-jeu. La section newsletter ne vaut pas ouverture d'une actualité et un vote ne prouve pas un gain.
+Le total ZIKAK affiché additionne les crédits confirmés de ce jeu. Un vote seul ne prouve pas un
+gain. Le partage utilise la racine du domaine courant, sans filtre, recherche ou donnée de compte.

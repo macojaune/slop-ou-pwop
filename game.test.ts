@@ -212,12 +212,13 @@ test("ZIKAK fermé par défaut et réservé aux admins", async () => {
   });
 });
 test("ZIKAK distingue la configuration de l'activation sans exposer de secrets", async () => {
-  const { admin } = await setup();
+  const { admin, t } = await setup();
   vi.stubEnv("ZIKAK_SYNC_ENABLED", undefined);
   vi.stubEnv("ZIKAK_API_ORIGIN", "https://fixture.invalid");
   vi.stubEnv("ZIKAK_INTEGRATION_TOKEN", "fixture");
   vi.stubEnv("CLERK_SECRET_KEY", "fixture");
   try {
+    expect((await t.query(api.game.deck, {})).rewards).toBeNull();
     expect(await admin.query(api.zikak.status)).toEqual({
       configured: true,
       enabled: false,
@@ -230,11 +231,71 @@ test("ZIKAK distingue la configuration de l'activation sans exposer de secrets",
     });
     vi.stubEnv("ZIKAK_SYNC_ENABLED", "true");
     expect(await admin.query(api.zikak.status)).toMatchObject({ configured: true, enabled: true });
+    expect((await t.query(api.game.deck, {})).rewards).toEqual({
+      signupPoints: 5,
+      votesPerBonus: 10,
+      bonusPoints: 1,
+    });
     vi.stubEnv("ZIKAK_INTEGRATION_TOKEN", undefined);
     expect(await admin.query(api.zikak.status)).toMatchObject({ configured: false, enabled: false });
+    expect((await t.query(api.game.deck, {})).rewards).toBeNull();
   } finally {
     vi.unstubAllEnvs();
   }
+});
+test("ZIKAK isole les gains par compte et préserve les anciens montants même hors activation", async () => {
+  const { t } = await setup();
+  await expect(t.query(api.zikak.mine)).rejects.toThrow(/Connexion/);
+  const subject = "fixture-player";
+  const player = t.withIdentity({ subject });
+  const empty = {
+    enabled: false,
+    earned: 0,
+    pending: 0,
+    blocked: 0,
+    votesToBonus: 10,
+    signupPoints: 5,
+    bonusPoints: 1,
+    votesPerBonus: 10,
+  };
+  expect(await player.query(api.zikak.mine)).toEqual(empty);
+  await t.run(async (ctx) => {
+    const accounts = await ctx.db.query("users").collect();
+    expect(accounts.map((u) => u.subject)).toEqual(["visitor"]);
+    const userId = await ctx.db.insert("users", {
+      subject,
+      createdAt: 1,
+      newsletter: false,
+      zikak: "pending",
+      zikakVotes: 24,
+    });
+    const row = { userId, subject, occurredAt: new Date().toISOString(), attempt: 1 };
+    await ctx.db.insert("rewards", { ...row, state: "sent", amount: 3, kind: "welcome" });
+    await ctx.db.insert("rewards", { ...row, state: "sent", amount: 1, receipt: "privé" });
+    await ctx.db.insert("rewards", { ...row, state: "pending", amount: 1, attempt: 0 });
+    await ctx.db.insert("rewards", { ...row, state: "retry", amount: 1, attempt: 6 });
+    await ctx.db.insert("rewards", { ...row, state: "identity_unresolved", amount: 1 });
+    await ctx.db.insert("rewards", { ...row, state: "blocked_409", amount: 1 });
+    await ctx.db.insert("rewards", { ...row, state: "retry", amount: 1, attempt: 7 });
+    await ctx.db.insert("rewards", {
+      ...row,
+      state: "sent",
+      amount: 5,
+      subject: "visitor",
+      userId: accounts[0]._id,
+    });
+  });
+  expect(await player.query(api.zikak.mine)).toEqual({
+    ...empty,
+    earned: 4,
+    pending: 3,
+    blocked: 2,
+    votesToBonus: 6,
+  });
+  expect(await t.withIdentity({ subject: "visitor" }).query(api.zikak.mine)).toEqual({
+    ...empty,
+    earned: 5,
+  });
 });
 test("ZIKAK attend la liaison, reprend les reçus et distingue les conflits", async () => {
   const { deliver, outcome } = await import("./convex/zikak");
@@ -345,8 +406,14 @@ test("ZIKAK crédite une inscription puis chaque dizaine de votes, même sur plu
     for (const visualId of ids.slice(1, 10))
       await existing.mutation(api.game.vote, { ...vote, visualId });
     expect(await movements()).toEqual([]);
+    expect(await existing.query(api.zikak.mine)).toMatchObject({
+      enabled: true,
+      earned: 0,
+      votesToBonus: 1,
+    });
     await voter.mutation(api.game.register);
     await voter.mutation(api.game.register);
+    expect(await voter.query(api.zikak.mine)).toMatchObject({ earned: 0, pending: 5 });
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(posts).toMatchObject([{ reason: "welcome", reference: "welcome-fixture-voter", amount: 5 }]);
     for (const visualId of ids.slice(0, 9)) await voter.mutation(api.game.vote, { ...vote, visualId });
@@ -357,7 +424,9 @@ test("ZIKAK crédite une inscription puis chaque dizaine de votes, même sur plu
     expect(await movements()).toHaveLength(1);
     vi.setSystemTime(Date.now() + 86400000);
     await voter.mutation(api.game.vote, { ...vote, visualId: ids[9], ai: "unsure", verdict: "pwop" });
+    expect(await voter.query(api.zikak.mine)).toMatchObject({ earned: 5, pending: 1, votesToBonus: 10 });
     await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await voter.query(api.zikak.mine)).toMatchObject({ earned: 6, pending: 0, votesToBonus: 10 });
     expect(await movements()).toHaveLength(2);
     for (const visualId of ids.slice(10, 19)) await voter.mutation(api.game.vote, { ...vote, visualId });
     expect(await movements()).toHaveLength(2);

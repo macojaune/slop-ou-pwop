@@ -17,6 +17,8 @@ import { Hero, stripe } from "../Hero";
 import { Proposal } from "../Images";
 import { News } from "../News";
 import { Pagination } from "../Pagination";
+import { MyRewards, RewardRules } from "../Rewards";
+import { ShareGame } from "../Share";
 import { Zoomable } from "../Zoom";
 
 const signature = "Slopé avec le ❤️ par";
@@ -120,6 +122,7 @@ function Site() {
             <a href="#galerie">La galerie</a>
             <a href="#comment">Comment ça marche</a>
             <a href="#proposer">Proposer un visuel</a>
+            <ShareGame />
             {isAuthenticated ? <UserButton /> : <Login className="pill" label="Connexion" />}
           </nav>
         </div>
@@ -129,6 +132,7 @@ function Site() {
         <Game
           key={userId ?? "public"}
           login={!isAuthenticated && <Login className="pill dark" label="Connecte-toi pour voter" />}
+          rewards={isAuthenticated && userId ? <MyRewards /> : <RewardRules rules={gallery.rewards} />}
           progress={gallery}
           items={items}
           mine={history}

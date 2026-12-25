@@ -111,6 +111,7 @@ function Result({ item, vote }: { item: Item; vote: Vote }) {
 }
 type Props = {
   login?: React.ReactNode;
+  rewards?: React.ReactNode;
   items: Item[];
   progress?: { done: number; remaining: number };
   mine: Vote[];
@@ -119,7 +120,17 @@ type Props = {
   save: (v: Vote) => Promise<unknown>;
   withdraw: (id: string) => void;
 };
-export function Game({ login, progress, items, mine, selected, select, save, withdraw }: Props) {
+export function Game({
+  login,
+  rewards,
+  progress,
+  items,
+  mine,
+  selected,
+  select,
+  save,
+  withdraw,
+}: Props) {
   const voted = new Map(mine.map((v) => [v.visualId, v]));
   const queue = items.filter((v) => !voted.has(v._id));
   const [last, setLast] = useState<Vote>();
@@ -184,6 +195,7 @@ export function Game({ login, progress, items, mine, selected, select, save, wit
           <span className="vcount" aria-live="polite">
             {done} {plural(done, "voté")} · {remaining} {plural(remaining, "restant")}
           </span>
+          {rewards}
         </div>
         {item ? (
           <div className="stage">

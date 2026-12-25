@@ -3,7 +3,8 @@ import type { Vote } from "./api";
 type Page = "/" | "/confidentialite" | "/404";
 type Destination = "macomisyon" | "macojaune" | "source" | "projects" | "privacy_form" | "cnil";
 type Event =
-  | { name: "first_image" | "explanation_view" }
+  | { name: "first_image" | "explanation_view" | "zikak_view" }
+  | { name: "share"; data: { method: "native" | "copy" } }
   | { name: "vote"; data: { ai: Vote["ai"]; verdict: "pwop" | "slop" | "none" } }
   | { name: "vote_milestone"; data: { count: number } }
   | {
@@ -99,7 +100,10 @@ export function trackVote({ ai, verdict }: Vote) {
 }
 
 // Un visuel préchargé sous la ligne de flottaison n'a pas encore été vu.
-export function observeView(element: HTMLElement | null, name: "first_image" | "explanation_view") {
+export function observeView(
+  element: HTMLElement | null,
+  name: "first_image" | "explanation_view" | "zikak_view",
+) {
   if (!element || !enabled() || typeof IntersectionObserver === "undefined") return;
   if (name === "first_image") {
     try {

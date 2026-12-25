@@ -32,7 +32,7 @@ function Privacy() {
       <main className="wrap privacy">
         <article className="box">
           <h1 className="t">Tes données</h1>
-          <p className="privacy-date">Mise à jour le 24 décembre 2026</p>
+          <p className="privacy-date">Mise à jour le 25 décembre 2026</p>
           <p>
             Slop ou Pwòp est un projet perso de macojaune, sans pub et sans revente de données. Cette
             page dit ce qu'on garde, pourquoi, et comment le faire corriger ou effacer.
@@ -64,6 +64,10 @@ function Privacy() {
             <li>
               Chaque vote enregistré, avec ta réponse sur l'IA et ton verdict éventuel, puis les passages
               à 1, 5, 10 et 25 votes dans l'onglet.
+            </li>
+            <li>
+              L'affichage de tes gains ZIKAK confirmés, sans leur montant. On compte aussi les partages
+              via ton appareil et les copies du lien du jeu, sans connaître le destinataire.
             </li>
             <li>
               Les tentatives de connexion, les inscriptions commencées ou terminées et les connexions
@@ -125,7 +129,9 @@ function Privacy() {
           <h2>Les ZIKAK</h2>
           <p>
             Quand le programme est actif, ton email vérifié est transmis à ZIKAK pour créditer tes ZIKAK
-            sur ton compte, avec leur nombre et leur motif (inscription, votes).
+            sur ton compte, avec leur nombre et leur motif (inscription, votes). Le jeu garde le suivi de
+            ces crédits et le nombre de votes qui comptent pour ton prochain bonus. Toi seul vois tes
+            gains dans le jeu. Le bouton de partage envoie seulement le lien du jeu et son titre.
           </p>
 
           <h2>Les demandes de retrait</h2>
