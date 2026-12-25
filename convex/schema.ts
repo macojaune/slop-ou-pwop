@@ -84,7 +84,7 @@ export default defineSchema({
     attempt: v.number(),
     lease: v.optional(v.number()),
     receipt: v.optional(v.string()),
-  }),
+  }).index("account", ["subject", "userId"]),
   votes: defineTable({
     ...voteFields,
     deviceId: v.optional(v.string()),

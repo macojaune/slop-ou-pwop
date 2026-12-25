@@ -1,4 +1,5 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { outbound } from "./audience";
 import { dither } from "./Hero";
 export function Loader() {
   return (
@@ -154,6 +155,7 @@ export function Missing() {
                 <a
                   key={slug}
                   href={root + "/" + slug}
+                  onClick={outbound("projects")}
                   className="proj"
                   style={{ background, color, boxShadow: "inset 5px 0 " + accent }}
                 >
@@ -162,7 +164,9 @@ export function Missing() {
                 </a>
               ))}
             </div>
-            <a href={root}>Tous les projets sur MarvinL.com ↗</a>
+            <a href={root} onClick={outbound("projects")}>
+              Tous les projets sur MarvinL.com ↗
+            </a>
           </div>
         </div>
       </div>

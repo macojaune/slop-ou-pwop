@@ -12,7 +12,7 @@ import {
   type Visual,
 } from "./db";
 import { proof, voteFields } from "./schema";
-import { countVote, welcome } from "./zikak";
+import { countVote, publicRewards, welcome } from "./zikak";
 
 function check(valid: unknown) {
   if (!valid) throw new ConvexError("Données invalides.");
@@ -231,6 +231,7 @@ export const deck = query({
     const current = rows.find((r) => r._id === selected);
     if (current) items.add(current);
     return {
+      rewards: publicRewards(),
       remaining: next.length,
       done: rows.length - next.length,
       items: Array.from(items, card),

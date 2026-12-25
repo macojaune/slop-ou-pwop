@@ -1,6 +1,7 @@
 import { useAction, useMutation } from "convex/react";
 import { type FormEvent, useEffect, useState } from "react";
 import { api } from "./api";
+import { track } from "./audience";
 export async function resize(file: Blob) {
   if (file.size > 15 * 1024 ** 2) throw Error();
   const bitmap = await createImageBitmap(file);
@@ -106,10 +107,14 @@ export function Proposal() {
     lock(true);
     let n = 0;
     try {
-      if (!files.length) await propose(data);
+      if (!files.length) {
+        await propose(data);
+        track({ name: "proposal", data: { kind: "link" } });
+      }
       for (const file of files) {
         say("Envoi en cours…");
         await send({ ...data, image: await (await resize(file)).body.arrayBuffer() });
+        track({ name: "proposal", data: { kind: data.url ? "both" : "image" } });
         set(files.slice(++n));
       }
       form.reset();

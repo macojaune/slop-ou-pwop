@@ -1,21 +1,37 @@
-import { type MouseEvent, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { observeView, track } from "./audience";
 
 /**
  * Visuel cliquable : un clic l'ouvre en plein écran, ajusté à l'écran.
  * Dans le plein écran, un clic sur l'image passe en taille réelle (on fait défiler
  * pour voir les détails), un second clic revient à l'écran entier.
  */
-export function Zoomable({ src, alt, lazy }: { src: string; alt: string; lazy?: boolean }) {
+export function Zoomable({ src, alt, from }: { src: string; alt: string; from: "game" | "gallery" }) {
   const [open, setOpen] = useState(false);
+  const image = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    if (from === "game") return observeView(image.current, "first_image");
+  }, [from]);
   return (
     <>
       <button
         type="button"
         className="zoomable"
         aria-label={alt ? `Agrandir : ${alt}` : "Agrandir le visuel"}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+          track({ name: "image_zoom", data: { from } });
+        }}
       >
-        <img loading={lazy ? "lazy" : undefined} src={src} alt={alt} />
+        <img
+          ref={image}
+          loading={from === "gallery" ? "lazy" : undefined}
+          src={src}
+          alt={alt}
+          onError={() => {
+            if (from === "game") track({ name: "play_error", data: { step: "image" } });
+          }}
+        />
       </button>
       {open && <Zoom src={src} alt={alt} onClose={() => setOpen(false)} />}
     </>
